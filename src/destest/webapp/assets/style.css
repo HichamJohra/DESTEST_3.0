@@ -224,3 +224,28 @@ ol li { margin-bottom: 8px; }
   box-shadow: 1px 0 0 var(--border); }
 .data-table th:first-child { z-index: 2; }
 .data-table td:where(:first-child) { background: var(--card, #fff); }
+
+/* Deviation table (deviation_table): grouped rows, light grid, diverging colour scale */
+.scale-legend { display: flex; align-items: center; gap: 10px; margin: 0 0 10px;
+  font-size: .85rem; color: var(--muted); flex-wrap: wrap; }
+.scale-bar { display: inline-block; width: 180px; height: 10px; border-radius: 5px; }
+.scale-caption { margin-left: 12px; }
+.section-title { margin: 36px 0 12px; font-size: .9rem; font-weight: 700; text-transform: uppercase;
+  letter-spacing: .08em; color: var(--muted); }
+.h-scroll { overflow-x: auto; }
+.card-part { margin-top: 18px; padding-top: 14px; border-top: 1px solid var(--border); }
+.dot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 7px; vertical-align: 0; }
+.data-table.deviation-table { border-collapse: separate; border-spacing: 0 2px; font-size: .9rem; }
+.data-table.deviation-table th { background: transparent; border: 0;
+  border-bottom: 1px solid var(--border); font-weight: 600; padding: 8px 12px; }
+.data-table.deviation-table td { border: 0; border-right: 2px solid var(--card, #fff);
+  padding: 9px 12px; }
+.data-table.deviation-table td:first-child { border-bottom: 1px solid var(--border); }
+.data-table.deviation-table td.group { font-size: .78rem; font-weight: 700; letter-spacing: .08em;
+  color: var(--muted); padding-top: 18px; padding-bottom: 8px; border-bottom: 0; }
+.data-table.value-table { border-collapse: separate; border-spacing: 0; font-size: .9rem; min-width: 480px; }
+.data-table.value-table th { background: transparent; border: 0;
+  border-bottom: 1px solid var(--border); font-weight: 600; padding: 8px 12px; }
+.data-table.value-table td { border: 0; border-bottom: 1px solid var(--border); padding: 8px 12px; }
+.data-table.value-table td.group { font-size: .78rem; font-weight: 700; letter-spacing: .08em;
+  color: var(--muted); padding-top: 18px; padding-bottom: 8px; border-bottom: 0; }

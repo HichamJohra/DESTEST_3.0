@@ -44,24 +44,25 @@ class Submission:
         return self.path.stem
 
     @property
+    def tool_text(self) -> str:
+        """Tool and version, e.g. `TRNSYS 2022`; the tool alone when the version is unknown
+        (empty or `-` in the file name)."""
+        tool, version = self.name_parts.get("tool"), str(self.name_parts.get("tool_version", ""))
+        return f"{tool} {version}" if version.strip(" -") else str(tool)
+
+    @property
     def label(self) -> str:
         """Short readable label, e.g. `TRNSYS 2022 - C. Felsmann (TUD)`."""
         p = self.name_parts
         first = str(p.get("first_name", ""))[:1]
-        return (
-            f"{p.get('tool')} {p.get('tool_version')} - "
-            f"{first}. {p.get('last_name')} ({p.get('institution')})"
-        )
+        return f"{self.tool_text} - {first}. {p.get('last_name')} ({p.get('institution')})"
 
     @property
     def tick_label(self) -> str:
         """The label on three lines, for chart axes: tool + version, modeller, institution."""
         p = self.name_parts
         first = str(p.get("first_name", ""))[:1]
-        return (
-            f"{p.get('tool')} {p.get('tool_version')}<br>"
-            f"{first}. {p.get('last_name')}<br>({p.get('institution')})"
-        )
+        return f"{self.tool_text}<br>{first}. {p.get('last_name')}<br>({p.get('institution')})"
 
 
 def _number(text: str, decimal: str, missing: set[str]) -> float | None:

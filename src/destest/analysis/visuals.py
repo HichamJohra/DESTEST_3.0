@@ -48,6 +48,11 @@ class Table:
     `colors`: a background colour per body cell (`""` for none), e.g. the rank colours.
     `full_width`: stretch the table to the width of the page.
     `data` holds the same rows as numbers, for a front end that formats itself.
+    `scale`: a colour legend shown above the table, e.g. `{"low": "-5 %", "high": "+5 %",
+    "low_color": ..., "mid_color": ..., "high_color": ..., "caption": ...}`.
+    `style`: an extra CSS class of the table (e.g. `deviation-table`).
+    `header_dots`: a colour dot before each header (`""` for none), e.g. the submission
+    colours of the charts.
     """
 
     headers: list[str]
@@ -58,12 +63,19 @@ class Table:
     align: list[str] = field(default_factory=list)
     colors: list[list[str]] = field(default_factory=list)
     full_width: bool = False
+    scale: dict[str, str] | None = None
+    style: str = ""
+    header_dots: list[str] = field(default_factory=list)
 
     def alignment(self, column: int) -> str:
         """Alignment of a column: `align` if given, else left for the first, right for others."""
         if column < len(self.align) and self.align[column]:
             return self.align[column]
         return "left" if column == 0 else "right"
+
+    def dot(self, column: int) -> str:
+        """Colour of the dot before a header (`""` for none)."""
+        return self.header_dots[column] if column < len(self.header_dots) else ""
 
     def color(self, row: int, column: int) -> str:
         """Background colour of a body cell (`""` for none)."""
@@ -365,6 +377,177 @@ def results_table(
     return Table(headers, rows, classes, data, " ".join(notes), align=align, colors=colors)
 
 
+#: Colours of the deviation scale: below, at and above the target.
+DEVIATION_LOW = (0x3D, 0x7F, 0xE0)  # blue: lower than the target
+DEVIATION_MID = (0xF1, 0xEF, 0xEC)  # warm light grey: on target
+DEVIATION_HIGH = (0xE0, 0x45, 0x45)  # red: higher than the target
+
+
+def _hex(rgb: tuple[int, int, int]) -> str:
+    return "#{:02x}{:02x}{:02x}".format(*rgb)
+
+
+def diverging_color(value: float | None, cap: float) -> str:
+    """Blue (below) - grey (0) - red (above), full colour from `cap` on.
+
+    >>> diverging_color(0.0, 5.0), diverging_color(5.0, 5.0), diverging_color(-9.0, 5.0)
+    ('#f1efec', '#e04545', '#3d7fe0')
+    """
+    if value is None or not math.isfinite(value) or cap <= 0:
+        return ""
+    t = max(-1.0, min(1.0, value / cap))
+    end = DEVIATION_HIGH if t > 0 else DEVIATION_LOW
+    f = abs(t)
+    rgb = tuple(round(m + (e - m) * f) for m, e in zip(DEVIATION_MID, end, strict=True))
+    return _hex((rgb[0], rgb[1], rgb[2]))
+
+
+def _signed(value: float | None) -> str:
+    """E.g. `+0.19`, `-2.94`, `+35.3`; `0.00` for (near) zero; `-` if missing."""
+    if value is None or not math.isfinite(value):
+        return "-"
+    if abs(value) < 0.005:
+        return "0.00"
+    text = f"{value:+.1f}" if abs(value) >= 10 else f"{value:+.2f}"
+    return text.replace("-", "\u2212")
+
+
+def _target_text(ctx: AnalysisContext, key: str) -> str:
+    """The target of an item, e.g. `30 (target)`, `0 (ideal)`, `69.94 (median of 7)`."""
+    ref, how = ctx.reference.get(key), ctx.reference_text(key)
+    if ref is None:
+        return "-"
+    if how:
+        return f"{ref:g} ({how})"
+    return f"{fmt(ref)} ({ctx.analysis.reference} of {len(ctx.submissions)})"
+
+
+@visual("value_table", item_options=("items", "groups"))
+def value_table(
+    ctx: AnalysisContext,
+    *,
+    items: str | list[str] = "aggregates",
+    groups: dict[str, list[str]] | None = None,
+    limits: bool = True,
+) -> Table:
+    """The values of the shown submission(s) next to their target, rows grouped by family:
+    the simple form of the bar charts (e.g. on the Detail page, one submission).
+
+    Columns: item, one per shown submission, target (median of all, target or ideal).
+    `limits`: value cells yellow / red beyond the acceptable / critical deviation.
+    `groups`: group title -> item keys (default: one group with `items`); a group titled
+    `""` has no heading row.
+    """
+    subs = list(ctx.focus)
+    sections = groups or {"": ctx.item_keys(items)}
+    headers = ["Variable", *(_label(s) for s in subs), "Target"]
+    width = len(headers)
+    rows: list[list[str]] = []
+    classes: list[list[str]] = []
+    data: list[list[Any]] = []
+    for title, keys in sections.items():
+        if title:
+            rows.append([title.upper(), *([""] * (width - 1))])
+            classes.append(["group"] * width)
+            data.append([title, *([None] * (width - 1))])
+        for key in keys:
+            values = [ctx.values[s.id].get(key) for s in subs]
+            rows.append([ctx.item_label(key), *(fmt(v) for v in values), _target_text(ctx, key)])
+            highlight = [ctx.highlight(s, key) if limits else "" for s in subs]
+            classes.append(["", *highlight, "ref"])
+            data.append([ctx.item_label(key), *values, ctx.reference.get(key)])
+    return Table(
+        headers,
+        rows,
+        classes,
+        data,
+        style="value-table",
+        header_dots=["", *(ctx.colors[s.id] for s in subs), ""],
+    )
+
+
+@visual("deviation_table", item_options=("items", "groups"))
+def deviation_table(
+    ctx: AnalysisContext,
+    *,
+    items: str | list[str] = "aggregates",
+    groups: dict[str, list[str]] | None = None,
+    limit: float | None = None,
+    ranked: bool = True,
+) -> Table:
+    """Deviation of each value from its target: rows grouped by family, one column per
+    submission, coloured blue (lower) - grey - red (higher).
+
+    Values compared with the median: in %, one colour scale for the table, up to the
+    largest deviation shown, or to `limit` % if given (full colour beyond). Values with a
+    target of their own (physics checks): in the unit of the value, each row coloured
+    against its critical deviation limit (or its largest deviation if it has none).
+
+    `groups`: group title -> item keys, in display order (default: one group with `items`).
+    """
+    subs = ranked_focus(ctx) if ranked else list(ctx.focus)
+    sections = groups or {"": ctx.item_keys(items)}
+    keys_shown = [k for keys in sections.values() for k in keys]
+    relative = all(ctx.item(k).deviation_mode == "relative" for k in keys_shown)
+    headers = ["Variable", *(_label(s) for s in subs)]
+    rows: list[list[str]] = []
+    classes: list[list[str]] = []
+    colors: list[list[str]] = []
+    data: list[list[Any]] = []
+    width = len(headers)
+
+    def largest(devs: list[float | None]) -> float:
+        finite = [abs(d) for d in devs if d is not None and math.isfinite(d)]
+        return max(finite) if finite else 1.0
+
+    every = [ctx.deviation(s, k) for k in keys_shown for s in subs]
+    cap = (limit if limit is not None else largest(every)) or 1.0
+    for title, keys in sections.items():
+        if title:
+            rows.append([title.upper(), *([""] * (width - 1))])
+            classes.append(["group"] * width)
+            colors.append([""] * width)
+            data.append([title, *([None] * (width - 1))])
+        for key in keys:
+            item = ctx.item(key)
+            devs = [ctx.deviation(s, key) for s in subs]
+            if relative:
+                label, row_cap = ctx.item_label(key), cap
+            else:
+                unit = "%" if item.deviation_mode == "relative" else item.unit
+                label = f"{item.label} [{unit}]" if unit else item.label
+                row_cap = (item.limits.critical if item.limits else largest(devs)) or 1.0
+            rows.append([label, *(_signed(d) for d in devs)])
+            classes.append(["", *("dev" for _ in devs)])
+            colors.append(["", *(diverging_color(d, row_cap) for d in devs)])
+            data.append([label, *devs])
+    if relative:
+        ends = (f"\u2212{cap:.3g} %", f"+{cap:.3g} %")
+    else:
+        ends = ("\u2212critical limit", "+critical limit")
+    scale = {
+        "low": ends[0],
+        "high": ends[1],
+        "low_color": _hex(DEVIATION_LOW),
+        "mid_color": _hex(DEVIATION_MID),
+        "high_color": _hex(DEVIATION_HIGH),
+        "caption": "Lower \u2190 \u2192 Higher than the target",
+    }
+    align = ["left", *(["center"] * len(subs))]
+    return Table(
+        headers,
+        rows,
+        classes,
+        data,
+        align=align,
+        colors=colors,
+        full_width=True,
+        scale=scale,
+        style="deviation-table",
+        header_dots=["", *(ctx.colors[s.id] for s in subs)],
+    )
+
+
 @visual("metadata_table")
 def metadata_table(
     ctx: AnalysisContext,
@@ -522,14 +705,191 @@ def deviation_heatmap(
     }
 
 
-@visual("value_bar", item_options=("items",))
+def _zoomed_range(values: list[float | None]) -> list[float] | None:
+    """A y range around the values when they are far from 0 and close together (e.g.
+    temperatures of 69.9-70.1 degC), else None (bars from 0).
+
+    >>> _zoomed_range([69.9, 70.0, 70.1])
+    [69.85, 70.15]
+    >>> _zoomed_range([1.0, 3.0]) is None
+    True
+    """
+    shown = [v for v in values if v is not None and math.isfinite(v)]
+    if not shown:
+        return None
+    lo, hi = min(shown), max(shown)
+    if lo <= 0 <= hi or (hi - lo) > 0.3 * min(abs(lo), abs(hi)):
+        return None
+    pad = (hi - lo) * 0.25 or abs(hi) * 0.01
+    return [round(lo - pad, 12), round(hi + pad, 12)]
+
+
+def _bars_by_family(
+    ctx: AnalysisContext,
+    sections: dict[str, list[str]],
+    columns: int,
+    show_reference: bool,
+    legend: bool = True,
+) -> Figure:
+    """Bar charts in one figure: one per item, `columns` per row (default 1: one above the
+    other), each family under its title. Submissions by colour (legend at the top), no tick
+    labels. `layout.meta.min_width`: the width needed for the bars (about 70 px per
+    submission); the page scrolls horizontally below it."""
+    title_h, label_h, plot_h, gap_h, bottom = 34, 24, 190, 26, 10
+    top = 64 if legend else 10
+    cells: list[tuple[str, str, float, int]] = []  # family title, key, top in px, column
+    y = 0.0
+    for title, keys in sections.items():
+        y += title_h if title else 0
+        for j, key in enumerate(keys):
+            row_top = y + (j // columns) * (label_h + plot_h + gap_h)
+            cells.append((title if j == 0 else "", key, row_top, j % columns))
+        y += math.ceil(len(keys) / columns) * (label_h + plot_h + gap_h)
+    height = y + top + bottom
+
+    def frac(px: float) -> float:  # px from the top of the plot area -> paper y
+        return max(0.0, min(1.0, 1 - px / y)) if y else 0.0
+
+    layout: dict[str, Any] = {
+        "height": height,
+        "margin": {"l": 60, "r": 20, "t": top, "b": bottom},
+        "showlegend": legend,
+        "bargap": 0.25,
+        "meta": {"min_width": columns * (70 * len(ctx.focus) + 80) + 60},
+    }
+    layout["legend"] = {"orientation": "h", "x": 0, "xanchor": "left", "y": 1.0}
+    layout["legend"]["yanchor"] = "bottom"
+    data: list[dict[str, Any]] = []
+    shapes: list[dict[str, Any]] = []
+    annotations: list[dict[str, Any]] = []
+    width = 1 / columns
+    for i, (family, key, row_top, col) in enumerate(cells):
+        ax = _axis(i)
+        if family:
+            annotations.append(
+                {
+                    "text": f"<b>{family.upper()}</b>",
+                    "xref": "paper",
+                    "yref": "paper",
+                    "x": 0,
+                    "y": frac(row_top - title_h + 6),
+                    "xanchor": "left",
+                    "yanchor": "top",
+                    "showarrow": False,
+                    "font": {"size": 12, "color": "#5d6675"},
+                }
+            )
+        x0, x1 = col * width + 0.02, (col + 1) * width - 0.02
+        y_top = frac(row_top + label_h)
+        y_bottom = frac(row_top + label_h + plot_h)
+        values = [ctx.values[s.id].get(key) for s in ctx.focus]
+        unit = ctx.item(key).unit
+        data.append(
+            {
+                "type": "bar",
+                "x": [_label(s) for s in ctx.focus],
+                "y": values,
+                "marker": {"color": [ctx.colors[s.id] for s in ctx.focus]},
+                "showlegend": False,
+                "hovertemplate": f"%{{x}}<br>%{{y:.4g}} {unit}<extra></extra>",
+                "xaxis": f"x{ax}",
+                "yaxis": f"y{ax}",
+            }
+        )
+        annotations.append(
+            {
+                "text": ctx.item_label(key),
+                "xref": "paper",
+                "yref": "paper",
+                "x": x0,
+                "y": frac(row_top + 2),
+                "xanchor": "left",
+                "yanchor": "top",
+                "showarrow": False,
+                "font": {"size": 13, "color": "#1a1a2e"},
+            }
+        )
+        ref = ctx.reference.get(key)
+        y_axis: dict[str, Any] = {"domain": [y_bottom, y_top], "anchor": f"x{ax}"}
+        zoom = _zoomed_range([*values, ref if show_reference else None])
+        if zoom is not None:
+            y_axis["range"] = zoom
+        layout[f"yaxis{ax}"] = y_axis
+        layout[f"xaxis{ax}"] = {"domain": [x0, x1], "anchor": f"y{ax}", "showticklabels": False}
+        if show_reference and ref is not None:
+            shapes.append(
+                {
+                    "type": "line",
+                    "xref": f"x{ax} domain",
+                    "x0": 0,
+                    "x1": 1,
+                    "yref": f"y{ax}",
+                    "y0": ref,
+                    "y1": ref,
+                    "line": {"color": REFERENCE_COLOR, "dash": "dash", "width": 1.5},
+                }
+            )
+    for s in ctx.focus:  # legend: one entry per submission
+        data.append(
+            {
+                "type": "scatter",
+                "x": [None],
+                "y": [None],
+                "mode": "markers",
+                "name": _label(s),
+                "marker": {"color": ctx.colors[s.id], "symbol": "square", "size": 11},
+                "hoverinfo": "skip",
+            }
+        )
+    if shapes:
+        data.append(
+            {
+                "type": "scatter",
+                "x": [None],
+                "y": [None],
+                "mode": "lines",
+                "name": _reference_name(ctx, list(sections.values())),
+                "line": {"color": REFERENCE_COLOR, "dash": "dash", "width": 1.5},
+                "hoverinfo": "skip",
+            }
+        )
+    layout["shapes"] = shapes
+    layout["annotations"] = annotations
+    return {"data": data, "layout": layout}
+
+
+def _reference_name(ctx: AnalysisContext, families: list[list[str]]) -> str:
+    """Legend of the dashed line: the median, the targets, or both."""
+    keys = [k for keys in families for k in keys]
+    kinds = {ctx.reference_text(k) for k in keys}
+    if kinds == {""}:
+        return f"{ctx.reference_label} (dashed line)"
+    if "" not in kinds:
+        return "Target (dashed line)"
+    return f"{ctx.reference_label} or target (dashed line)"
+
+
+@visual("value_bar", item_options=("items", "groups"))
 def value_bar(
     ctx: AnalysisContext,
     *,
     items: str | list[str] = "general",
+    groups: dict[str, list[str]] | None = None,
+    columns: int = 1,
     show_reference: bool = True,
+    legend: bool = True,
 ) -> Figure:
-    """One bar chart per compared item (stacked vertically): one bar per submission."""
+    """Bar charts of the values, one bar per submission, with the reference (dashed).
+
+    Without `groups`: one chart per item, stacked, with the submissions under the bars.
+    With `groups` (family title -> item keys): the charts in one figure, one above the other
+    (or `columns` per row), each family under its title, the submissions in the legend (as
+    the deviation table), scrolling horizontally when there are many submissions. The y
+    axis is zoomed when the values are close together and far from 0. A family titled
+    `""` has no heading. `legend: false` hides the legend (e.g. under a graph that has it).
+    """
+    if groups:
+        return _bars_by_family(ctx, groups, max(1, columns), show_reference, legend)
     keys = ctx.item_keys(items)
     layout = _stacked_layout(len(keys), height_each=320)
     layout["grid"]["ygap"] = 0.45  # room for the labels under each chart

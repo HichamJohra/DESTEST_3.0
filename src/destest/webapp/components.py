@@ -70,10 +70,31 @@ def _cell(text: str) -> list[Any]:
     return out
 
 
+def _with_dot(text: str, color: str) -> Any:
+    """Header text, after a colour dot if `color` is given."""
+    if not color:
+        return text
+    return [html.Span(className="dot", style={"background": color}), text]
+
+
+def _graph(figure: dict[str, Any]) -> Any:
+    """A figure; in a horizontally scrolling box if it asks for a minimum width
+    (`layout.meta.min_width`, e.g. bars of many submissions)."""
+    meta = figure.get("layout", {}).get("meta")
+    min_width = meta.get("min_width") if isinstance(meta, dict) else None
+    if not min_width:
+        return dcc.Graph(figure=figure, config=GRAPH_CONFIG)
+    graph = dcc.Graph(figure=figure, config=GRAPH_CONFIG, style={"minWidth": f"{min_width}px"})
+    return html.Div(graph, className="h-scroll")
+
+
 def render_table(t: Table) -> html.Div:
     """A `Table` as an HTML table (horizontal scrolling when wide)."""
     head = html.Tr(
-        [html.Th(h, style={"textAlign": t.alignment(j)}) for j, h in enumerate(t.headers)]
+        [
+            html.Th(_with_dot(h, t.dot(j)), style={"textAlign": t.alignment(j)})
+            for j, h in enumerate(t.headers)
+        ]
     )
     rows = []
     for i, row in enumerate(t.rows):
@@ -86,13 +107,34 @@ def render_table(t: Table) -> html.Div:
             name = (cls[j] if j < len(cls) else "") or None
             cells.append(html.Td(_cell(text), className=name, style=style))
         rows.append(html.Tr(cells))
-    table_class = "data-table full-width" if t.full_width else "data-table"
+    table_class = " ".join(
+        c for c in ("data-table", "full-width" if t.full_width else "", t.style) if c
+    )
     table = html.Div(
         html.Table([html.Thead(head), html.Tbody(rows)], className=table_class),
         className="table-scroll",
     )
     note = html.P(t.note, className="table-note") if t.note else None
-    return html.Div([table, note])
+    return html.Div([_scale_legend(t.scale), table, note])
+
+
+def _scale_legend(scale: dict[str, str] | None) -> html.Div | None:
+    """A colour bar above a table: low value, gradient, high value, caption."""
+    if not scale:
+        return None
+    gradient = (
+        f"linear-gradient(to right, {scale['low_color']}, {scale['mid_color']}, "
+        f"{scale['high_color']})"
+    )
+    return html.Div(
+        [
+            html.Span(scale["low"]),
+            html.Span(className="scale-bar", style={"background": gradient}),
+            html.Span(scale["high"]),
+            html.Span(scale.get("caption", ""), className="scale-caption"),
+        ],
+        className="scale-legend",
+    )
 
 
 def switch(
@@ -220,15 +262,28 @@ def render_panel(p: Panel, index: str = "0") -> html.Div:
     elif p.timeline is not None:
         body = timeline_view(p.timeline)
     elif p.figure is not None:
-        body = dcc.Graph(figure=p.figure, config=GRAPH_CONFIG)
+        body = _graph(p.figure)
     else:
         body = html.P("Nothing to show.", className="muted")
-    return card(body, title=p.title, subtitle=p.description or None)
+    return card(body, title=p.title or None, subtitle=p.description or None)
 
 
 def render_dashboard(board: Dashboard) -> list[Any]:
-    """All panels of a dashboard, in the order of the CME spec file."""
-    return [render_panel(p, f"{board.kind}-{i}") for i, p in enumerate(board.panels)]
+    """All panels of a dashboard, in the order of the CME spec file, each section under
+    its heading (shown above its first panel)."""
+    out: list[Any] = []
+    for i, p in enumerate(board.panels):
+        if p.section and (i == 0 or board.panels[i - 1].section != p.section):
+            out.append(html.H2(p.section, className="section-title"))
+        rendered = render_panel(p, f"{board.kind}-{i}")
+        previous = out[-1] if out else None
+        if p.same_card and previous is not None and getattr(previous, "className", None) == "card":
+            # e.g. the metric bars under their graph: in the same card
+            part = html.Div(getattr(rendered, "children", []), className="card-part")
+            previous.children = [*getattr(previous, "children", []), part]
+        else:
+            out.append(rendered)
+    return out
 
 
 def _comparison_summary(spec: CmeSpec) -> str:
