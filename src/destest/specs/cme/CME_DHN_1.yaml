@@ -605,30 +605,97 @@ analysis:
           items: all
           deviation: true
 
-      - visual: deviation_heatmap
-        title: Deviation from the median [%]
+      - visual: value_bar
+        section: Aggregated data analysis
+        title: Aggregated data
         options:
-          items: aggregates       # data aggregates only (not the physics checks)
-          metric: relative_deviation
+          groups:
+            Hydraulics:
+              - m_flow_supply_i
+              - dp_supply_i_e
+              - dp_return_a_i
+              - dp_return_i_h
+            Supply temperatures:
+              - T_supply_i
+              - T_supply_h
+              - T_supply_g
+              - T_supply_f
+              - T_supply_e
+              - T_supply_district
+            Return temperatures:
+              - T_return_i
+              - T_return_h
+              - T_return_g
+              - T_return_f
+              - T_return_e
+              - T_return_district
+            Heat:
+              - Q_supplied
+              - Q_loss_supply_i_h
+
+      - visual: deviation_table
+        section: Aggregated data analysis
+        title: "Aggregated data: Deviation from the target ({reference})"
+        options:
+          groups:
+            Hydraulics:
+              - m_flow_supply_i
+              - dp_supply_i_e
+              - dp_return_a_i
+              - dp_return_i_h
+            Supply temperatures:
+              - T_supply_i
+              - T_supply_h
+              - T_supply_g
+              - T_supply_f
+              - T_supply_e
+              - T_supply_district
+            Return temperatures:
+              - T_return_i
+              - T_return_h
+              - T_return_g
+              - T_return_f
+              - T_return_e
+              - T_return_district
+            Heat:
+              - Q_supplied
+              - Q_loss_supply_i_h
 
       - visual: value_bar
-        title: Heat loss and heat supplied
+        section: Physics validity analysis
+        title: Physics validity
         options:
-          items:
-            - Q_loss_supply_i_h
+          groups:
+            Physics checks:
+              - heat_balance_source
+              - substation_temperature_difference
+              - pressure_drop_symmetry
+
+      - visual: deviation_table
+        section: Physics validity analysis
+        title: "Physics validity: Deviation from the target"
+        description: In the unit of each check; colour full at its critical deviation limit.
+        options:
+          groups:
+            Physics checks:
+              - heat_balance_source
+              - substation_temperature_difference
+              - pressure_drop_symmetry
+
+      - visual: time_series
+        section: Time series analysis
+        title: "Time series: steady-state check"
+        description: "The run should be in steady state, so every line should be flat. Dashed: the {reference} (point by point)."
+        options:
+          columns:
+            - m_flow_supply_i
+            - T_return_i
             - Q_supplied
-
-      - visual: value_bar
-        title: Pressure drops
-        description: Supply i-e and return a-i should be equal (symmetric network, constant fluid properties).
-        options:
-          items:
-            - dp_supply_i_e
-            - dp_return_a_i
-            - dp_return_i_h
+          show_reference: true
 
       - visual: profile
-        title: Supply temperature along the network
+        section: Data profile analysis
+        title: "Data profile: Supply temperature along the network"
         options:
           items:
             - T_supply_i
@@ -646,8 +713,20 @@ analysis:
             - SimpleDistrict_1
           y_title: Temperature [C]
 
+      - visual: value_bar
+        section: Data profile analysis
+        same_card: true
+        description: "Comparison with the reference profile: MBE and CVRMSE (ideal: 0, dashed line)."
+        options:
+          groups:
+            "":
+              - supply_temperature_profile:MBE
+              - supply_temperature_profile:CVRMSE
+          legend: false
+
       - visual: profile
-        title: Return temperature along the network
+        section: Data profile analysis
+        title: "Data profile: Return temperature along the network"
         options:
           items:
             - T_return_i
@@ -665,8 +744,25 @@ analysis:
             - SimpleDistrict_1
           y_title: Temperature [C]
 
+      - visual: value_bar
+        section: Data profile analysis
+        same_card: true
+        description: "Comparison with the reference profile: MBE and CVRMSE (ideal: 0, dashed line)."
+        options:
+          groups:
+            "":
+              - return_temperature_profile:MBE
+              - return_temperature_profile:CVRMSE
+          legend: false
+
     # One submission against the reference
     detail:
+      - visual: metadata_table
+        title: Metadata
+        description: The complete ResultMetadata file of this submission.
+        options:
+          sections: all
+
       - visual: closeness_bar
         title: Ranking by closeness to target
         description: Grade 0-100 over all compared items; colour and rank among all submissions of the CME.
@@ -684,8 +780,97 @@ analysis:
           items: all
           deviation: true
 
+      - visual: value_table
+        section: Aggregated data analysis
+        title: Aggregated data
+        options:
+          groups:
+            Hydraulics:
+              - m_flow_supply_i
+              - dp_supply_i_e
+              - dp_return_a_i
+              - dp_return_i_h
+            Supply temperatures:
+              - T_supply_i
+              - T_supply_h
+              - T_supply_g
+              - T_supply_f
+              - T_supply_e
+              - T_supply_district
+            Return temperatures:
+              - T_return_i
+              - T_return_h
+              - T_return_g
+              - T_return_f
+              - T_return_e
+              - T_return_district
+            Heat:
+              - Q_supplied
+              - Q_loss_supply_i_h
+
+      - visual: deviation_table
+        section: Aggregated data analysis
+        title: "Aggregated data: Deviation from the target ({reference})"
+        options:
+          groups:
+            Hydraulics:
+              - m_flow_supply_i
+              - dp_supply_i_e
+              - dp_return_a_i
+              - dp_return_i_h
+            Supply temperatures:
+              - T_supply_i
+              - T_supply_h
+              - T_supply_g
+              - T_supply_f
+              - T_supply_e
+              - T_supply_district
+            Return temperatures:
+              - T_return_i
+              - T_return_h
+              - T_return_g
+              - T_return_f
+              - T_return_e
+              - T_return_district
+            Heat:
+              - Q_supplied
+              - Q_loss_supply_i_h
+
+      - visual: value_table
+        section: Physics validity analysis
+        title: Physics validity
+        options:
+          groups:
+            Physics checks:
+              - heat_balance_source
+              - substation_temperature_difference
+              - pressure_drop_symmetry
+
+      - visual: deviation_table
+        section: Physics validity analysis
+        title: "Physics validity: Deviation from the target"
+        description: In the unit of each check; colour full at its critical deviation limit.
+        options:
+          groups:
+            Physics checks:
+              - heat_balance_source
+              - substation_temperature_difference
+              - pressure_drop_symmetry
+
+      - visual: time_series
+        section: Time series analysis
+        title: "Time series: steady-state check"
+        description: "The run should be in steady state, so every line should be flat. Dashed: the {reference} (point by point)."
+        options:
+          columns:
+            - m_flow_supply_i
+            - T_return_i
+            - Q_supplied
+          show_reference: true
+
       - visual: profile
-        title: Supply temperature along the network
+        section: Data profile analysis
+        title: "Data profile: Supply temperature along the network"
         options:
           items:
             - T_supply_i
@@ -703,8 +888,19 @@ analysis:
             - SimpleDistrict_1
           y_title: Temperature [C]
 
+      - visual: value_table
+        section: Data profile analysis
+        same_card: true
+        description: "Comparison with the reference profile: MBE and CVRMSE (ideal: 0)."
+        options:
+          groups:
+            "":
+              - supply_temperature_profile:MBE
+              - supply_temperature_profile:CVRMSE
+
       - visual: profile
-        title: Return temperature along the network
+        section: Data profile analysis
+        title: "Data profile: Return temperature along the network"
         options:
           items:
             - T_return_i
@@ -722,24 +918,22 @@ analysis:
             - SimpleDistrict_1
           y_title: Temperature [C]
 
-      - visual: time_series
-        title: Time series
-        description: The run should be in steady state, so every line should be flat.
+      - visual: value_table
+        section: Data profile analysis
+        same_card: true
+        description: "Comparison with the reference profile: MBE and CVRMSE (ideal: 0)."
         options:
-          columns:
-            - m_flow_supply_i
-            - T_return_i
-            - Q_supplied
-          show_reference: true
-
-      - visual: metadata_table
-        title: Metadata
-        description: The complete ResultMetadata file of this submission.
-        options:
-          sections: all
+          groups:
+            "":
+              - return_temperature_profile:MBE
+              - return_temperature_profile:CVRMSE
 
     # A selection of submissions against the reference
     comparison:
+      - visual: metadata_table
+        title: Model and simulation, side by side
+        description: Differences in modelling choices often explain differences in results.
+
       - visual: closeness_bar
         title: Ranking by closeness to target
         description: Grade 0-100 over all compared items, best first; colour and rank among all submissions.
@@ -757,28 +951,128 @@ analysis:
           items: all
           deviation: true
 
-      - visual: deviation_heatmap
-        title: Deviation from the median [%]
+      - visual: value_bar
+        section: Aggregated data analysis
+        title: Aggregated data
         options:
-          items: aggregates       # data aggregates only (not the physics checks)
+          groups:
+            Hydraulics:
+              - m_flow_supply_i
+              - dp_supply_i_e
+              - dp_return_a_i
+              - dp_return_i_h
+            Supply temperatures:
+              - T_supply_i
+              - T_supply_h
+              - T_supply_g
+              - T_supply_f
+              - T_supply_e
+              - T_supply_district
+            Return temperatures:
+              - T_return_i
+              - T_return_h
+              - T_return_g
+              - T_return_f
+              - T_return_e
+              - T_return_district
+            Heat:
+              - Q_supplied
+              - Q_loss_supply_i_h
+
+      - visual: deviation_table
+        section: Aggregated data analysis
+        title: "Aggregated data: Deviation from the target ({reference})"
+        options:
+          groups:
+            Hydraulics:
+              - m_flow_supply_i
+              - dp_supply_i_e
+              - dp_return_a_i
+              - dp_return_i_h
+            Supply temperatures:
+              - T_supply_i
+              - T_supply_h
+              - T_supply_g
+              - T_supply_f
+              - T_supply_e
+              - T_supply_district
+            Return temperatures:
+              - T_return_i
+              - T_return_h
+              - T_return_g
+              - T_return_f
+              - T_return_e
+              - T_return_district
+            Heat:
+              - Q_supplied
+              - Q_loss_supply_i_h
 
       - visual: value_bar
-        title: Pressure drops
+        section: Physics validity analysis
+        title: Physics validity
         options:
-          items:
-            - dp_supply_i_e
-            - dp_return_a_i
-            - dp_return_i_h
+          groups:
+            Physics checks:
+              - heat_balance_source
+              - substation_temperature_difference
+              - pressure_drop_symmetry
 
-      - visual: value_bar
-        title: Heat loss and heat supplied
+      - visual: deviation_table
+        section: Physics validity analysis
+        title: "Physics validity: Deviation from the target"
+        description: In the unit of each check; colour full at its critical deviation limit.
         options:
-          items:
-            - Q_loss_supply_i_h
+          groups:
+            Physics checks:
+              - heat_balance_source
+              - substation_temperature_difference
+              - pressure_drop_symmetry
+
+      - visual: time_series
+        section: Time series analysis
+        title: "Time series: steady-state check"
+        description: "The run should be in steady state, so every line should be flat. Dashed: the {reference} (point by point)."
+        options:
+          columns:
+            - m_flow_supply_i
+            - T_return_i
             - Q_supplied
+          show_reference: true
 
       - visual: profile
-        title: Return temperature along the network
+        section: Data profile analysis
+        title: "Data profile: Supply temperature along the network"
+        options:
+          items:
+            - T_supply_i
+            - T_supply_h
+            - T_supply_g
+            - T_supply_f
+            - T_supply_e
+            - T_supply_district
+          x_labels:
+            - i
+            - h
+            - g
+            - f
+            - e
+            - SimpleDistrict_1
+          y_title: Temperature [C]
+
+      - visual: value_bar
+        section: Data profile analysis
+        same_card: true
+        description: "Comparison with the reference profile: MBE and CVRMSE (ideal: 0, dashed line)."
+        options:
+          groups:
+            "":
+              - supply_temperature_profile:MBE
+              - supply_temperature_profile:CVRMSE
+          legend: false
+
+      - visual: profile
+        section: Data profile analysis
+        title: "Data profile: Return temperature along the network"
         options:
           items:
             - T_return_i
@@ -796,6 +1090,13 @@ analysis:
             - SimpleDistrict_1
           y_title: Temperature [C]
 
-      - visual: metadata_table
-        title: Model and simulation, side by side
-        description: Differences in modelling choices often explain differences in results.
+      - visual: value_bar
+        section: Data profile analysis
+        same_card: true
+        description: "Comparison with the reference profile: MBE and CVRMSE (ideal: 0, dashed line)."
+        options:
+          groups:
+            "":
+              - return_temperature_profile:MBE
+              - return_temperature_profile:CVRMSE
+          legend: false

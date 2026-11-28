@@ -464,17 +464,71 @@ analysis:
           items: all
           deviation: true
 
-      - visual: deviation_heatmap
-        title: Deviation from the median [%]
+      - visual: value_bar
+        section: Aggregated data analysis
+        title: Aggregated data
         options:
-          items: aggregates       # data aggregates only (not the physics checks)
-          metric: relative_deviation
+          groups:
+            Temperatures:
+              - T_supply_district
+              - T_return_district
+              - T_return_i
+            Mass flow:
+              - m_flow_return_district
+            Heat (week):
+              - E_delivered_district
+              - E_loss_supply_i_h
+              - E_loss_total
+            Pressure drops:
+              - dp_substation_district
+              - dp_return_i_h
+
+      - visual: deviation_table
+        section: Aggregated data analysis
+        title: "Aggregated data: Deviation from the target ({reference})"
+        options:
+          groups:
+            Temperatures:
+              - T_supply_district
+              - T_return_district
+              - T_return_i
+            Mass flow:
+              - m_flow_return_district
+            Heat (week):
+              - E_delivered_district
+              - E_loss_supply_i_h
+              - E_loss_total
+            Pressure drops:
+              - dp_substation_district
+              - dp_return_i_h
+
+      - visual: value_bar
+        section: Physics validity analysis
+        title: Physics validity
+        options:
+          groups:
+            Physics checks:
+              - substation_temperature_difference
+              - heat_balance_district
+              - outlet_below_28C
+
+      - visual: deviation_table
+        section: Physics validity analysis
+        title: "Physics validity: Deviation from the target"
+        description: In the unit of each check; colour full at its critical deviation limit.
+        options:
+          groups:
+            Physics checks:
+              - substation_temperature_difference
+              - heat_balance_district
+              - outlet_below_28C
 
       - visual: deviation_heatmap
-        title: CVRMSE of the time series against the reference [%]
+        section: Time series analysis
+        title: "Time series: CVRMSE against the reference [%]"
         description: Coefficient of variation of the RMSE, time step by time step, per variable.
         options:
-          items:                   # one per column (the weekly values of the 9 series)
+          items:
             - T_supply_district
             - T_return_district
             - T_return_i
@@ -487,7 +541,8 @@ analysis:
           metric: CVRMSE
 
       - visual: time_series
-        title: Temperatures
+        section: Time series analysis
+        title: "Time series: Temperatures"
         options:
           columns:
             - T_supply_district
@@ -495,24 +550,71 @@ analysis:
             - T_return_i
           show_reference: true
 
+      - visual: value_bar
+        section: Time series analysis
+        same_card: true
+        description: "Comparison with the reference series: MBE (in the unit of the series) and CVRMSE (%), ideal 0 (dashed line)."
+        options:
+          groups:
+            "MBE":
+              - T_supply_district:MBE
+              - T_return_district:MBE
+              - T_return_i:MBE
+            "CVRMSE":
+              - T_supply_district:CVRMSE
+              - T_return_district:CVRMSE
+              - T_return_i:CVRMSE
+          legend: false
+
       - visual: time_series
-        title: Mass flow and delivered heat at SimpleDistrict_1
+        section: Time series analysis
+        title: "Time series: Mass flow and delivered heat at SimpleDistrict_1"
         options:
           columns:
             - m_flow_return_district
             - Q_delivered_district
           show_reference: true
 
+      - visual: value_bar
+        section: Time series analysis
+        same_card: true
+        description: "Comparison with the reference series: MBE (in the unit of the series) and CVRMSE (%), ideal 0 (dashed line)."
+        options:
+          groups:
+            "MBE":
+              - m_flow_return_district:MBE
+              - Q_delivered_district:MBE
+            "CVRMSE":
+              - m_flow_return_district:CVRMSE
+              - Q_delivered_district:CVRMSE
+          legend: false
+
       - visual: time_series
-        title: Heat losses
+        section: Time series analysis
+        title: "Time series: Heat losses"
         options:
           columns:
             - Q_loss_supply_i_h
             - Q_loss_total
           show_reference: true
 
+      - visual: value_bar
+        section: Time series analysis
+        same_card: true
+        description: "Comparison with the reference series: MBE (in the unit of the series) and CVRMSE (%), ideal 0 (dashed line)."
+        options:
+          groups:
+            "MBE":
+              - Q_loss_supply_i_h:MBE
+              - Q_loss_total:MBE
+            "CVRMSE":
+              - Q_loss_supply_i_h:CVRMSE
+              - Q_loss_total:CVRMSE
+          legend: false
+
       - visual: time_series
-        title: Pressure drops
+        section: Time series analysis
+        title: "Time series: Pressure drops"
         options:
           columns:
             - dp_substation_district
@@ -520,15 +622,27 @@ analysis:
           show_reference: true
 
       - visual: value_bar
-        title: Weekly energies
+        section: Time series analysis
+        same_card: true
+        description: "Comparison with the reference series: MBE (in the unit of the series) and CVRMSE (%), ideal 0 (dashed line)."
         options:
-          items:
-            - E_delivered_district
-            - E_loss_supply_i_h
-            - E_loss_total
+          groups:
+            "MBE":
+              - dp_substation_district:MBE
+              - dp_return_i_h:MBE
+            "CVRMSE":
+              - dp_substation_district:CVRMSE
+              - dp_return_i_h:CVRMSE
+          legend: false
 
     # One submission against the reference
     detail:
+      - visual: metadata_table
+        title: Metadata
+        description: The complete ResultMetadata file of this submission.
+        options:
+          sections: all
+
       - visual: closeness_bar
         title: Ranking by closeness to target
         description: Grade 0-100 over all compared items; colour and rank among all submissions of the CME.
@@ -546,37 +660,171 @@ analysis:
           items: all
           deviation: true
 
+      - visual: value_table
+        section: Aggregated data analysis
+        title: Aggregated data
+        options:
+          groups:
+            Temperatures:
+              - T_supply_district
+              - T_return_district
+              - T_return_i
+            Mass flow:
+              - m_flow_return_district
+            Heat (week):
+              - E_delivered_district
+              - E_loss_supply_i_h
+              - E_loss_total
+            Pressure drops:
+              - dp_substation_district
+              - dp_return_i_h
+
+      - visual: deviation_table
+        section: Aggregated data analysis
+        title: "Aggregated data: Deviation from the target ({reference})"
+        options:
+          groups:
+            Temperatures:
+              - T_supply_district
+              - T_return_district
+              - T_return_i
+            Mass flow:
+              - m_flow_return_district
+            Heat (week):
+              - E_delivered_district
+              - E_loss_supply_i_h
+              - E_loss_total
+            Pressure drops:
+              - dp_substation_district
+              - dp_return_i_h
+
+      - visual: value_table
+        section: Physics validity analysis
+        title: Physics validity
+        options:
+          groups:
+            Physics checks:
+              - substation_temperature_difference
+              - heat_balance_district
+              - outlet_below_28C
+
+      - visual: deviation_table
+        section: Physics validity analysis
+        title: "Physics validity: Deviation from the target"
+        description: In the unit of each check; colour full at its critical deviation limit.
+        options:
+          groups:
+            Physics checks:
+              - substation_temperature_difference
+              - heat_balance_district
+              - outlet_below_28C
+
       - visual: time_series
-        title: Time series against the reference
+        section: Time series analysis
+        title: "Time series: Temperatures"
         options:
           columns:
             - T_supply_district
             - T_return_district
             - T_return_i
+          show_reference: true
+
+      - visual: value_table
+        section: Time series analysis
+        same_card: true
+        description: "Comparison with the reference series: MBE (in the unit of the series) and CVRMSE (%), ideal 0."
+        options:
+          groups:
+            "MBE":
+              - T_supply_district:MBE
+              - T_return_district:MBE
+              - T_return_i:MBE
+            "CVRMSE":
+              - T_supply_district:CVRMSE
+              - T_return_district:CVRMSE
+              - T_return_i:CVRMSE
+
+      - visual: time_series
+        section: Time series analysis
+        title: "Time series: Mass flow and delivered heat at SimpleDistrict_1"
+        options:
+          columns:
             - m_flow_return_district
             - Q_delivered_district
+          show_reference: true
+
+      - visual: value_table
+        section: Time series analysis
+        same_card: true
+        description: "Comparison with the reference series: MBE (in the unit of the series) and CVRMSE (%), ideal 0."
+        options:
+          groups:
+            "MBE":
+              - m_flow_return_district:MBE
+              - Q_delivered_district:MBE
+            "CVRMSE":
+              - m_flow_return_district:CVRMSE
+              - Q_delivered_district:CVRMSE
+
+      - visual: time_series
+        section: Time series analysis
+        title: "Time series: Heat losses"
+        options:
+          columns:
             - Q_loss_supply_i_h
             - Q_loss_total
+          show_reference: true
+
+      - visual: value_table
+        section: Time series analysis
+        same_card: true
+        description: "Comparison with the reference series: MBE (in the unit of the series) and CVRMSE (%), ideal 0."
+        options:
+          groups:
+            "MBE":
+              - Q_loss_supply_i_h:MBE
+              - Q_loss_total:MBE
+            "CVRMSE":
+              - Q_loss_supply_i_h:CVRMSE
+              - Q_loss_total:CVRMSE
+
+      - visual: time_series
+        section: Time series analysis
+        title: "Time series: Pressure drops"
+        options:
+          columns:
             - dp_substation_district
             - dp_return_i_h
           show_reference: true
 
+      - visual: value_table
+        section: Time series analysis
+        same_card: true
+        description: "Comparison with the reference series: MBE (in the unit of the series) and CVRMSE (%), ideal 0."
+        options:
+          groups:
+            "MBE":
+              - dp_substation_district:MBE
+              - dp_return_i_h:MBE
+            "CVRMSE":
+              - dp_substation_district:CVRMSE
+              - dp_return_i_h:CVRMSE
+
       - visual: carpet
-        title: Delivered heat at SimpleDistrict_1, day by day
+        section: Time series analysis
+        title: "Time series: Delivered heat at SimpleDistrict_1, day by day"
         options:
           column: Q_delivered_district
           period: 96
           x_title: Quarter of an hour of the day
           y_title: Day
 
-      - visual: metadata_table
-        title: Metadata
-        description: The complete ResultMetadata file of this submission.
-        options:
-          sections: all
-
     # A selection of submissions against the reference
     comparison:
+      - visual: metadata_table
+        title: Model and simulation, side by side
+        description: Differences in modelling choices often explain differences in results.
+
       - visual: closeness_bar
         title: Ranking by closeness to target
         description: Grade 0-100 over all compared items, best first; colour and rank among all submissions.
@@ -594,10 +842,71 @@ analysis:
           items: all
           deviation: true
 
-      - visual: deviation_heatmap
-        title: CVRMSE of the time series against the reference [%]
+      - visual: value_bar
+        section: Aggregated data analysis
+        title: Aggregated data
         options:
-          items:                   # one per column (the weekly values of the 9 series)
+          groups:
+            Temperatures:
+              - T_supply_district
+              - T_return_district
+              - T_return_i
+            Mass flow:
+              - m_flow_return_district
+            Heat (week):
+              - E_delivered_district
+              - E_loss_supply_i_h
+              - E_loss_total
+            Pressure drops:
+              - dp_substation_district
+              - dp_return_i_h
+
+      - visual: deviation_table
+        section: Aggregated data analysis
+        title: "Aggregated data: Deviation from the target ({reference})"
+        options:
+          groups:
+            Temperatures:
+              - T_supply_district
+              - T_return_district
+              - T_return_i
+            Mass flow:
+              - m_flow_return_district
+            Heat (week):
+              - E_delivered_district
+              - E_loss_supply_i_h
+              - E_loss_total
+            Pressure drops:
+              - dp_substation_district
+              - dp_return_i_h
+
+      - visual: value_bar
+        section: Physics validity analysis
+        title: Physics validity
+        options:
+          groups:
+            Physics checks:
+              - substation_temperature_difference
+              - heat_balance_district
+              - outlet_below_28C
+
+      - visual: deviation_table
+        section: Physics validity analysis
+        title: "Physics validity: Deviation from the target"
+        description: In the unit of each check; colour full at its critical deviation limit.
+        options:
+          groups:
+            Physics checks:
+              - substation_temperature_difference
+              - heat_balance_district
+              - outlet_below_28C
+
+      - visual: deviation_heatmap
+        section: Time series analysis
+        title: "Time series: CVRMSE against the reference [%]"
+        description: Coefficient of variation of the RMSE, time step by time step, per variable.
+        options:
+          items:
             - T_supply_district
             - T_return_district
             - T_return_i
@@ -610,7 +919,8 @@ analysis:
           metric: CVRMSE
 
       - visual: time_series
-        title: Temperatures
+        section: Time series analysis
+        title: "Time series: Temperatures"
         options:
           columns:
             - T_supply_district
@@ -618,8 +928,25 @@ analysis:
             - T_return_i
           show_reference: true
 
+      - visual: value_bar
+        section: Time series analysis
+        same_card: true
+        description: "Comparison with the reference series: MBE (in the unit of the series) and CVRMSE (%), ideal 0 (dashed line)."
+        options:
+          groups:
+            "MBE":
+              - T_supply_district:MBE
+              - T_return_district:MBE
+              - T_return_i:MBE
+            "CVRMSE":
+              - T_supply_district:CVRMSE
+              - T_return_district:CVRMSE
+              - T_return_i:CVRMSE
+          legend: false
+
       - visual: time_series
-        title: Heat delivered and heat losses
+        section: Time series analysis
+        title: "Time series: Heat delivered and heat losses"
         options:
           columns:
             - Q_delivered_district
@@ -627,6 +954,18 @@ analysis:
             - Q_loss_total
           show_reference: true
 
-      - visual: metadata_table
-        title: Model and simulation, side by side
-        description: Differences in modelling choices often explain differences in results.
+      - visual: value_bar
+        section: Time series analysis
+        same_card: true
+        description: "Comparison with the reference series: MBE (in the unit of the series) and CVRMSE (%), ideal 0 (dashed line)."
+        options:
+          groups:
+            "MBE":
+              - Q_delivered_district:MBE
+              - Q_loss_supply_i_h:MBE
+              - Q_loss_total:MBE
+            "CVRMSE":
+              - Q_delivered_district:CVRMSE
+              - Q_loss_supply_i_h:CVRMSE
+              - Q_loss_total:CVRMSE
+          legend: false

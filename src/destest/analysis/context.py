@@ -32,18 +32,18 @@ from .point_by_point_comparison import (
     reference_time_series,
 )
 
-#: Colours given to the submissions, in order (Plotly's default palette).
+#: Colours given to the submissions, in order: clear, distinct and not too dark.
 PALETTE = (
-    "#1f77b4",
-    "#ff7f0e",
-    "#2ca02c",
-    "#d62728",
-    "#9467bd",
-    "#8c564b",
-    "#e377c2",
-    "#7f7f7f",
-    "#bcbd22",
-    "#17becf",
+    "#3478dc",  # blue
+    "#ec6a3c",  # orange
+    "#22b38c",  # teal
+    "#f0a20c",  # amber
+    "#ec80ad",  # pink
+    "#11891c",  # green
+    "#8b6ce8",  # violet
+    "#a8743f",  # brown
+    "#14a6c7",  # cyan
+    "#7d8494",  # grey
 )
 REFERENCE_COLOR = "#000000"
 

@@ -529,8 +529,13 @@ class PanelSpec(_Strict):
     """One element of a dashboard: a visual (see `destest.analysis.visuals`) and its options."""
 
     visual: str
-    title: str = Field(min_length=1)
+    title: str = ""  # none: the card has no title
     description: str = ""
+    #: Heading of the section the panel belongs to (shown once, above its first panel);
+    #: a section with no panel is not shown.
+    section: str = ""
+    #: Shown in the card of the panel before it (e.g. metric bars under their graph).
+    same_card: bool = False
     options: dict[str, Any] = Field(default_factory=dict)
 
 

@@ -20,6 +20,7 @@ from typing import Any, Literal
 from ..results import Submission
 from ..specs.schema import CmeSpec
 from .context import build_context, describe_reference
+from .figure_style import styled
 from .timeline import Timeline
 from .visuals import VISUALS, Choice, Figure, Table
 
@@ -41,6 +42,8 @@ class Panel:
     figure: Figure | None = None
     choice: Choice | None = None  # several figures, the viewer picks one
     timeline: Timeline | None = None
+    section: str = ""  # heading of its section ("" for none)
+    same_card: bool = False  # shown in the card of the panel before it
 
     def to_dict(self) -> dict[str, Any]:
         """JSON-ready form."""
@@ -52,6 +55,8 @@ class Panel:
             "figure": self.figure,
             "choice": self.choice.to_dict() if self.choice else None,
             "timeline": self.timeline.to_dict() if self.timeline else None,
+            "section": self.section,
+            "same_card": self.same_card,
         }
 
 
@@ -111,7 +116,15 @@ def build_dashboard(
     board.reference = describe_reference(spec.analysis, len(submissions))
     for p in getattr(spec.analysis.dashboards, kind):
         result = VISUALS[p.visual].builder(ctx, **p.options)
-        panel = Panel(p.title, p.visual, p.description)
+        # `{reference}` in a title or description: e.g. "median of 7 submissions"
+        ref = f"{spec.analysis.reference} of {len(submissions)} submissions"
+        panel = Panel(
+            p.title.replace("{reference}", ref),
+            p.visual,
+            p.description.replace("{reference}", ref),
+            section=p.section,
+            same_card=p.same_card,
+        )
         if isinstance(result, Table):
             panel.table = result
         elif isinstance(result, Choice):
@@ -119,7 +132,7 @@ def build_dashboard(
         elif isinstance(result, Timeline):
             panel.timeline = result
         else:
-            panel.figure = result
+            panel.figure = styled(result)
         board.panels.append(panel)
     return board
 
@@ -149,6 +162,12 @@ td.wrap { white-space: normal; text-align: left; min-width: 220px; max-width: 52
 td:first-child, th:first-child { position: sticky; left: 0; z-index: 1;
   box-shadow: 1px 0 0 #ddd; }
 td:where(:first-child) { background: #fff; }
+td.group { background: #fff; font-weight: 600; color: #555; letter-spacing: .06em;
+  padding-top: 14px; text-align: left; border-left: 0; border-right: 0; }
+table.deviation-table td.dev { text-align: center; }
+.section-title { margin: 32px 0 10px; font-size: .9rem; text-transform: uppercase;
+  letter-spacing: .08em; color: #5d6675; }
+.dot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 7px; }
 .tl-scroll { overflow-x: auto; direction: rtl; }
 .tl { direction: ltr; display: inline-flex; gap: 3px; align-items: flex-end; }
 .tl-col, .tl-stack { display: flex; flex-direction: column; gap: 3px; width: 14px; }
@@ -160,9 +179,13 @@ td:where(:first-child) { background: #fff; }
 """
 
 
+def _dot_html(color: str) -> str:
+    return f'<span class="dot" style="background:{color}"></span>' if color else ""
+
+
 def _table_html(t: Table) -> str:
     head = "".join(
-        f'<th style="text-align:{t.alignment(j)}">{html.escape(h)}</th>'
+        f'<th style="text-align:{t.alignment(j)}">{_dot_html(t.dot(j))}{html.escape(h)}</th>'
         for j, h in enumerate(t.headers)
     )
     body = []
@@ -181,7 +204,19 @@ def _table_html(t: Table) -> str:
     note = f'<p class="note">{html.escape(t.note)}</p>' if t.note else ""
     rows = "".join(body)
     width = ' style="width:100%"' if t.full_width else ""
-    return f'<div class="scroll"><table{width}><tr>{head}</tr>{rows}</table></div>{note}'
+    klass = f' class="{t.style}"' if t.style else ""
+    legend = ""
+    if t.scale:
+        s = t.scale
+        bar = f"linear-gradient(to right,{s['low_color']},{s['mid_color']},{s['high_color']})"
+        legend = (
+            f'<p class="desc">{html.escape(s["low"])} '
+            f'<span style="display:inline-block;width:160px;height:10px;border-radius:5px;'
+            f'background:{bar}"></span> {html.escape(s["high"])} &nbsp; '
+            f"{html.escape(s.get('caption', ''))}</p>"
+        )
+    table = f"<table{klass}{width}><tr>{head}</tr>{rows}</table>"
+    return f'{legend}<div class="scroll">{table}</div>{note}'
 
 
 def _timeline_html(t: Timeline) -> str:
@@ -234,9 +269,18 @@ def render_html(board: Dashboard) -> str:
                 content += f'<div id="fig{i}"></div>'
                 figures.append((f"fig{i}", option))
         else:
-            content = f'<div id="fig{i}"></div>'
+            meta = (p.figure or {}).get("layout", {}).get("meta")
+            width = meta.get("min_width") if isinstance(meta, dict) else None
+            box = f' style="min-width:{width}px"' if width else ""
+            content = f'<div style="overflow-x:auto"><div id="fig{i}"{box}></div></div>'
             figures.append((f"fig{i}", p.figure))
-        parts.append(f"<section><h2>{html.escape(p.title)}</h2>{desc}{content}</section>")
+        if p.section and (i == 0 or board.panels[i - 1].section != p.section):
+            parts.append(f'<h2 class="section-title">{html.escape(p.section)}</h2>')
+        head = f"<h2>{html.escape(p.title)}</h2>" if p.title else ""
+        if p.same_card and parts and parts[-1].endswith("</section>"):
+            parts[-1] = parts[-1].removesuffix("</section>") + f"{head}{desc}{content}</section>"
+        else:
+            parts.append(f"<section>{head}{desc}{content}</section>")
     scripts = "".join(
         f"Plotly.newPlot({json.dumps(div)}, {json.dumps(f['data'])}, "
         f"{json.dumps(f['layout'])}, {{responsive: true}});\n"

@@ -220,7 +220,10 @@ def _check_analysis(spec: CmeSpec) -> list[str]:
                 *((o, columns, "column") for o in v.column_options),
             ]:
                 value = panel.options.get(opt)
-                given_names = [value] if isinstance(value, str) else list(value or [])
+                if isinstance(value, dict):  # e.g. groups: {title: [keys, ...]}
+                    given_names = [n for keys in value.values() for n in keys or []]
+                else:
+                    given_names = [value] if isinstance(value, str) else list(value or [])
                 special = {"all", "general", "aggregates"} if what == "compared item" else {"all"}
                 bad = [n for n in given_names if n not in special and n not in known_keys]
                 if bad:

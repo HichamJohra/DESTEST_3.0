@@ -2,6 +2,7 @@
 
 import json
 from datetime import date
+from itertools import pairwise
 from pathlib import Path
 from typing import Any
 
@@ -18,6 +19,7 @@ from destest.analysis import (
 )
 from destest.analysis.accuracy_grade import closeness_grade, closeness_scores
 from destest.analysis.colors import cme_colors, tool_colors
+from destest.analysis.figure_style import styled
 from destest.analysis.general_comparison import VALUE_DIFFERENCES
 from destest.analysis.maps import contributions_pie, exercises_map
 from destest.analysis.point_by_point_comparison import POINT_METRICS, reference_time_series
@@ -593,6 +595,129 @@ def test_carpet_cuts_the_series_into_periods() -> None:
     assert z[1][0] == 24.0
 
 
+@needs_results
+def test_deviation_table_groups_and_scale(subs: list[Submission]) -> None:
+    ctx = build_context(SPEC, subs)
+    groups = {"Heat": ["Q_supplied", "Q_loss_supply_i_h"], "Hydraulics": ["m_flow_supply_i"]}
+    table = VISUALS["deviation_table"].builder(ctx, groups=groups)
+    assert isinstance(table, Table)
+    assert table.headers[0] == "Variable"
+    assert len(table.headers) == 1 + len(subs)
+    pairs = zip(table.rows, table.classes, strict=True)
+    group_rows = [row[0] for row, cls in pairs if "group" in cls]
+    assert group_rows == ["HEAT", "HYDRAULICS"]
+    assert len(table.rows) == 2 + 3
+    assert table.header_dots[0] == ""
+    assert all(d.startswith("#") for d in table.header_dots[1:])
+    # default colour scale: up to the largest deviation shown (here > 20 %, the heat loss)
+    devs = [abs(v) for row in table.data for v in row[1:] if isinstance(v, float)]
+    assert table.scale is not None
+    assert table.scale["high"] == f"+{max(devs):.3g} %"
+    assert max(devs) > 20
+    fixed = VISUALS["deviation_table"].builder(ctx, groups=groups, limit=5)
+    assert isinstance(fixed, Table)
+    assert fixed.scale is not None
+    assert fixed.scale["low"] == "\u22125 %"
+    overview = build_dashboard(SPEC, subs, "overview")
+    titles = [p.title for p in overview.panels if p.visual == "deviation_table"]
+    assert titles == [
+        "Aggregated data: Deviation from the target (median of 7 submissions)",
+        "Physics validity: Deviation from the target",  # physics checks: their own targets
+    ]
+    sections = list(dict.fromkeys(p.section for p in overview.panels if p.section))
+    assert sections == [
+        "Aggregated data analysis",
+        "Physics validity analysis",
+        "Time series analysis",  # steady-state check only (no point-by-point metrics)
+        "Data profile analysis",
+    ]
+    # the metric bars of each profile: in the card of their graph
+    panels = overview.panels
+    attached = [(a.visual, b.visual) for a, b in pairwise(panels) if b.same_card]
+    assert attached == [("profile", "value_bar")] * 2
+    assert "Comparison with the reference profile" in render_html(overview)
+
+
+@needs_results
+def test_deviation_table_of_physics_checks_in_their_units(subs: list[Submission]) -> None:
+    ctx = build_context(SPEC, subs)
+    keys = ["heat_balance_source", "substation_temperature_difference"]
+    table = VISUALS["deviation_table"].builder(ctx, items=keys)
+    assert isinstance(table, Table)
+    assert table.rows[1][0].endswith("[K]")  # deviation from 30 K, in K
+    assert table.scale is not None
+    assert table.scale["high"] == "+critical limit"
+    vicus = next(i for i, h in enumerate(table.headers) if h.startswith("SIM VICUS"))
+    assert table.rows[1][vicus] == "\u22120.41"  # 29.59 K against 30 K
+
+
+@needs_results
+def test_label_leaves_out_an_unknown_tool_version(subs: list[Submission]) -> None:
+    vicus = next(s for s in subs if s.name_parts.get("tool") == "SIM VICUS")
+    assert vicus.label == "SIM VICUS - H. Hirsch (TUD)"  # version "-" in the file name
+    assert vicus.tick_label.startswith("SIM VICUS<br>")
+
+
+@needs_results
+def test_value_table_for_one_submission(subs: list[Submission]) -> None:
+    ctx = build_context(SPEC, subs, [subs[0]])
+    groups = {"Heat": ["Q_supplied"], "Physics checks": ["substation_temperature_difference"]}
+    table = VISUALS["value_table"].builder(ctx, groups=groups)
+    assert isinstance(table, Table)
+    assert table.headers == ["Variable", subs[0].label, "Target"]
+    assert [r[0] for r in table.rows] == [
+        "HEAT",
+        ctx.item_label("Q_supplied"),
+        "PHYSICS CHECKS",
+        ctx.item_label("substation_temperature_difference"),
+    ]
+    assert table.rows[1][2].endswith("(median of 7)")
+    assert table.rows[3][2] == "30 (target)"
+    detail = build_dashboard(SPEC, subs, "detail", [subs[0]])
+    assert detail.panels[0].visual == "metadata_table"  # right below the CME description
+    assert "value_bar" not in {p.visual for p in detail.panels}  # tables instead of bars
+    sections = list(dict.fromkeys(p.section for p in detail.panels if p.section))
+    assert sections == [
+        "Aggregated data analysis",
+        "Physics validity analysis",
+        "Time series analysis",
+        "Data profile analysis",
+    ]
+
+
+@needs_results
+def test_value_bars_by_family(subs: list[Submission]) -> None:
+    ctx = build_context(SPEC, subs)
+    groups = {"Supply temperatures": ["T_supply_i", "T_supply_h"], "Heat": ["Q_supplied"]}
+    fig = VISUALS["value_bar"].builder(ctx, groups=groups)
+    assert isinstance(fig, dict)
+    bars = [t for t in fig["data"] if t["type"] == "bar"]
+    assert len(bars) == 3
+    texts = [a["text"] for a in fig["layout"]["annotations"]]
+    assert "<b>SUPPLY TEMPERATURES</b>" in texts
+    assert "<b>HEAT</b>" in texts
+    # temperatures close together: y axis zoomed around them, not from 0
+    assert fig["layout"]["yaxis"]["range"][0] > 60
+    legend = [t["name"] for t in fig["data"] if t["type"] == "scatter"]
+    assert len(legend) == len(subs) + 1  # the submissions and the dashed reference
+    # one chart above the other, wide enough for the bars (scrolls when there are many)
+    assert fig["layout"]["xaxis"]["domain"] == fig["layout"]["xaxis3"]["domain"]
+    assert fig["layout"]["meta"]["min_width"] == 70 * len(subs) + 140
+
+
+def test_figure_style_keeps_the_figure_settings() -> None:
+    figure = {
+        "data": [{"type": "scatter", "mode": "lines", "line": {"color": "#123456"}}],
+        "layout": {"yaxis": {"title": {"text": "degC"}}, "legend": {"orientation": "h"}},
+    }
+    out = styled(figure)
+    assert out["data"][0]["line"] == {"width": 2, "color": "#123456"}
+    assert out["layout"]["yaxis"]["title"]["text"] == "degC"
+    assert out["layout"]["yaxis"]["gridcolor"]
+    assert out["layout"]["legend"]["orientation"] == "h"
+    assert out["layout"]["plot_bgcolor"] == "#ffffff"
+
+
 # ---- dashboards ----------------------------------------------------------------------------------
 @needs_results
 def test_dashboards_of_cme_dhn_1(subs: list[Submission]) -> None:
@@ -682,7 +807,7 @@ def general(analysis: dict[str, Any], key: str) -> dict[str, Any]:
             "has no option colour",
         ),
         (
-            lambda a: panel(a, "overview", "deviation_heatmap")["options"].update(items=["Q_los"]),
+            lambda a: panel(a, "overview", "deviation_table")["options"].update(items=["Q_los"]),
             "not a compared item key: Q_los",
         ),
         (

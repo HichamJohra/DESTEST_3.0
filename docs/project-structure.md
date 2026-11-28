@@ -45,6 +45,7 @@ DESTEST_3.0/
 │       │   ├── accuracy_grade/closeness.py the grade 0-100 (closeness to target)
 │       │   ├── context.py      every compared item of every submission, computed once
 │       │   ├── visuals.py      tables and figures, e.g. results_table, profile, carpet
+│       │   ├── figure_style.py common chart style (light grid, lines, markers)
 │       │   ├── maps.py         maps of the contributions (Carto tiles)
 │       │   ├── colors.py       colours by CME (series shades) and by modelling tool
 │       │   ├── timeline.py     submissions per month (home-page timeline)

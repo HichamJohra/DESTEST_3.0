@@ -61,17 +61,34 @@ CVRMSE, 1 for r, ...).
 
 **Visuals** (`src/destest/analysis/visuals.py`):
 
+`section` (optional) puts a panel under a section heading, shown once above the first panel
+of the section; a section without panels does not appear. The Overview and Comparison
+dashboards use: *Aggregated data analysis* (bars and deviation table of the data
+aggregates), *Physics validity analysis* (same for the physics checks), *Time series
+analysis* and *Data profile analysis* (graphs and bars of their comparison metrics).
+`same_card: true` shows a panel in the card of the panel before it: the MBE and CVRMSE bars
+(`value_bar` with `legend: false`) sit under their time series or profile graph. `title` is
+optional.
+
+`{reference}` in a panel `title` or `description` is replaced by the reference of the CME,
+e.g. "median of 7 submissions". Charts (bars, profiles, time series) share one light style
+(`figure_style.py`: white background, horizontal grid only, lines 2 px, markers with a white
+outline) and one colour per submission (`PALETTE` in `context.py`), the same in every chart
+and in the dots of the deviation table.
+
 | Name | What | Main options |
 |---|---|---|
 | `data_check_table` | per submission: creation date, `destest check` status, closeness grade, errors and warnings (short) | `closeness`, `first_column`, `ranked` (default: best grade on top) |
 | `results_table` | all compared items, one column per submission: target (median of all, target or ideal), acceptable and critical deviation (yellow / red), weights and the accuracy grade | `items` (`all`, `general`, `aggregates` or keys), `deviation`, `closeness`, `weights`, `limits`, `zero_weight_last` (default: items with weight 0 last, below a separator), `ranked` (default: submissions ordered by grade, best on the left) |
+| `deviation_table` | deviation of each value from its target (in % for values compared with the median; in the unit of the value for physics checks, each row coloured up to its critical limit), one column per submission (colour dot as in the charts), rows grouped by family, blue (lower) – grey – red (higher), with a colour legend | `groups` (title → item keys) or `items`, `limit` (colour scale in %; default: the largest deviation shown), `ranked` |
+| `value_table` | the values of the shown submission(s) next to their target (median of all, target or ideal), rows grouped by family, yellow / red beyond the limits: the simple form of the bars (Detail page) | `groups` or `items`, `limits` |
 | `metadata_table` | metadata side by side (`sections: all` for the whole file) | `sections` |
 | `closeness_bar` | closeness grade, best first; the shown ones in colour, others grey | `colors` (`submission`, `rank`), `submissions` (`all`, `selected`: only the shown ones, rank among all) |
 | `contributions_map` | map at the institutions' cities; a "Colour by" switch picks the metadata field (one map each) | `color_by` |
 | `contributions_pie` | share of the submissions per tool, institution or country (donut); several `color_by` give a switch | `color_by` (list of `tool`, `institution`, `country`, `cme`), `height` |
 | `contributions_timeline` | submissions per month, one square each, up to the current month (scrolls, opens at today); several `color_by` give a switch | `color_by` (list of `tool`, `institution`, `country`, `cme`), `min_months` |
 | `deviation_heatmap` | submissions × compared items, coloured by a difference (`relative_deviation`) or a metric on the item's column (`NMBE`, `CVRMSE`, ...) | `items` (`general` by default, `aggregates`, `all` or keys), `metric`, `limit` |
-| `value_bar` | one bar chart per compared item | `items`, `show_reference` |
+| `value_bar` | bar charts of the values, one bar per submission, reference dashed; with `groups`: small charts in one card, family by family (as the deviation table), submissions in the legend, y axes zoomed when the values are close together | `items` or `groups`, `columns` (per row, default 1: one above the other; scrolls horizontally with many submissions), `show_reference`, `legend` |
 | `profile` | several compared items along an axis, e.g. temperatures along the network | `items`, `x_labels`, `y_title` |
 | `time_series` | time series of some columns | `columns`, `show_reference` |
 | `carpet` | carpet plot (e.g. hour of day × day) | `column`, `period` |
