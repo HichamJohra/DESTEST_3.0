@@ -149,6 +149,18 @@ def test_overview_map_switch_and_timeline(app: Any) -> None:
 
 
 @needs_results
+def test_home_starts_with_the_introduction_and_about_ends_with_the_contact(app: Any) -> None:
+    from destest.webapp.pages import about, home
+
+    page = str(home.layout())
+    assert page.index("DESTEST 3.0") < page.index("Why DESTEST?") < page.index("This web app")
+    assert page.index("This web app") < page.index("Mapping contributions")
+    assert "destest_illustration.jpg" in page
+    contact = about.layout().children[-1]  # the last card of the About page
+    assert contact.children[0].children == "Contact"
+    assert "hicham.johra@sintef.no" in str(contact)
+
+
 def test_home_switch_options(app: Any) -> None:
     from destest.webapp.pages import home
 

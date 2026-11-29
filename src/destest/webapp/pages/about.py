@@ -12,6 +12,7 @@ from ..data import cme_names, get_cme
 
 REPOSITORY = "https://github.com/HichamJohra/DESTEST_3.0"
 DOCUMENTATION = "https://hichamjohra.github.io/DESTEST_3.0/"
+CONTACT_EMAIL = "hicham.johra@sintef.no"
 
 
 def layout(**_: Any) -> html.Div:
@@ -82,6 +83,18 @@ def layout(**_: Any) -> html.Div:
                     ]
                 ),
                 title="Links",
+            ),
+            card(
+                html.P(
+                    [
+                        html.Strong("Hicham Johra"),
+                        html.Br(),
+                        "SINTEF Community, Oslo, Norway",
+                        html.Br(),
+                        html.A(CONTACT_EMAIL, href=f"mailto:{CONTACT_EMAIL}"),
+                    ]
+                ),
+                title="Contact",
             ),
         ]
     )

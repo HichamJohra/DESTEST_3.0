@@ -249,3 +249,13 @@ ol li { margin-bottom: 8px; }
 .data-table.value-table td { border: 0; border-bottom: 1px solid var(--border); padding: 8px 12px; }
 .data-table.value-table td.group { font-size: .78rem; font-weight: 700; letter-spacing: .08em;
   color: var(--muted); padding-top: 18px; padding-bottom: 8px; border-bottom: 0; }
+.hero { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr); gap: 24px;
+  align-items: center; padding: 28px 32px; }
+.hero h1 { margin: 0; font-size: 2.6rem; color: var(--accent); letter-spacing: .01em; }
+.hero-subtitle { margin: 4px 0 16px; font-size: 1.15rem; font-weight: 600; color: var(--accent-2); }
+.hero-text p { line-height: 1.55; }
+.hero-image { width: 100%; height: auto; border-radius: 8px; }
+.intro-list, .intro-steps { margin: 0; padding-left: 20px; line-height: 1.55; }
+.intro-list li, .intro-steps li { margin-bottom: 6px; }
+@media (max-width: 800px) { .hero { grid-template-columns: 1fr; padding: 18px; } }
+.intro p, .intro li { text-align: justify; hyphens: auto; }
