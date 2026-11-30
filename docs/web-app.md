@@ -4,6 +4,13 @@ The web app shows the dashboards of the common modelling exercises in the browse
 multi-page [Dash](https://dash.plotly.com/) application inside the package
 (`src/destest/webapp/`), built on the same code as `destest dashboard`.
 
+!!! tip "Live app"
+    The web app runs online at <https://destest-web-app.cloud.run/> (free to use, no
+    account needed). It starts on demand, so the first page can take a few seconds to
+    load. It is redeployed automatically from the `main` branch.
+
+To run it on your own computer:
+
 ```bash
 uv sync                    # installs Dash (dependency group "web")
 uv run destest web         # http://127.0.0.1:8050

@@ -5,6 +5,9 @@ Web App for the District Energy Simulation Test Procedure
 [![Docs](https://github.com/HichamJohra/DESTEST_3.0/actions/workflows/docs.yml/badge.svg)](https://hichamjohra.github.io/DESTEST_3.0/)
 ![Python 3.11+](https://img.shields.io/badge/python-3.11%2B-blue)
 
+**Live web app: <https://destest-web-app.cloud.run/>** (free to use, no account needed).
+The app starts on demand, so the first page can take a few seconds to load.
+
 The `destest` Python package holds the building blocks of the app. It checks submitted
 result files: their names, the pairing of data and metadata files, the content of the
 ResultData (.csv) and ResultMetadata (.yaml) files. The rules are YAML spec files in
