@@ -14,7 +14,7 @@ uv run destest web --debug --results "Result data"
 
 | Page | Path | Shows |
 |---|---|---|
-| Home | `/` | map of the contributions, submissions per month (timeline), their distribution (pie), the exercises (CMEs) with links |
+| Home | `/` | introduction, the DESTEST structure explorer (also at `/cme-explorer`, full screen button), map of the contributions, submissions per month (timeline), their distribution (pie), the exercises (CMEs) with links |
 | Overview | `/overview?cme=CME_DHN_1` | dashboard `overview` of the CME: all submissions |
 | Detail | `/detail?cme=CME_DHN_1&submission=<id>` | dashboard `detail`: one submission |
 | Comparison | `/comparison?cme=CME_DHN_1` | dashboard `comparison`: a selection of submissions |

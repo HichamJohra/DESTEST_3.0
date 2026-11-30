@@ -31,18 +31,29 @@ from typing import Any, TypeVar
 import yaml
 from pydantic import BaseModel, ValidationError
 
-from .schema import CmeSpec, Locations, MetadataField, NamingConvention, ResultMetadataLayout
+from .schema import (
+    CmeSpec,
+    CmeStructure,
+    Locations,
+    MetadataField,
+    NamingConvention,
+    ResultMetadataLayout,
+)
 
 __all__ = [
     "CmeSpec",
+    "CmeStructure",
     "Locations",
     "NamingConvention",
     "ResultMetadataLayout",
     "SpecError",
     "cme_spec_path",
+    "cme_structure_path",
     "list_cme_specs",
     "load_cme_spec",
     "load_cme_spec_file",
+    "load_cme_structure",
+    "load_cme_structure_file",
     "load_locations",
     "load_locations_file",
     "load_naming_convention",
@@ -84,6 +95,54 @@ def load_locations_file(path: Path) -> Locations:
 def load_locations() -> Locations:
     """The packaged locations (loaded once, then cached)."""
     return load_locations_file(locations_path())
+
+
+def cme_structure_path() -> Path:
+    """Path of the packaged `cme_structure.yaml` (map of the test procedures and CMEs)."""
+    return _spec_dir() / "cme_structure.yaml"
+
+
+def _structure_problems(structure: CmeStructure) -> list[str]:
+    """Ids unique; `next`, `follows`, `alternative` and `feeds_into` point to known items."""
+    problems: list[str] = []
+    kinds: dict[str, str] = {}
+    for f in structure.frameworks:
+        items = [(f.id, "framework")]
+        for s in f.series:
+            items += [(s.id, "series")] + [(e.id, "exercise") for e in s.exercises]
+        for item_id, kind in items:
+            if item_id in kinds:
+                problems.append(f"id '{item_id}' is used twice")
+            kinds[item_id] = kind
+    for f in structure.frameworks:
+        if f.next is not None and kinds.get(f.next.id) != "framework":
+            problems.append(f"{f.id}.next: '{f.next.id}' is not a test procedure")
+        for s in f.series:
+            for target in s.feeds_into:
+                if kinds.get(target) != "exercise":
+                    problems.append(f"{s.id}.feeds_into: '{target}' is not an exercise")
+            ids = {e.id for e in s.exercises}
+            for e in s.exercises:
+                for key in ("follows", "alternative"):
+                    for target in getattr(e, key):
+                        if target not in ids:
+                            problems.append(
+                                f"{e.id}.{key}: '{target}' is not an exercise of the series {s.id}"
+                            )
+    return problems
+
+
+def load_cme_structure_file(path: Path) -> CmeStructure:
+    """Load and check a CME structure file (any path)."""
+    structure = _parse(CmeStructure, _read_yaml(path), path)
+    _raise_if(_structure_problems(structure), path)
+    return structure
+
+
+@cache
+def load_cme_structure() -> CmeStructure:
+    """The packaged CME structure (loaded once, then cached)."""
+    return load_cme_structure_file(cme_structure_path())
 
 
 def result_metadata_layout_path() -> Path:

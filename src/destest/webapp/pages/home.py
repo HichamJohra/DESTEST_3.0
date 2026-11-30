@@ -8,13 +8,13 @@ modelling tool or institution (and country for the timeline and the pie chart).
 from typing import Any
 
 import dash
-from dash import Input, Output, callback, dcc, html
+from dash import Input, Output, callback, clientside_callback, dcc, html
 
 from ...analysis.maps import COLOR_BY, contributions_pie, exercises_map
 from ...analysis.timeline import submission_timeline
 from ...results import Submission
 from ..components import GRAPH_CONFIG, card, message, switch, timeline_view
-from ..data import cme_names, get_cme
+from ..data import EXPLORER_URL, cme_names, get_cme
 
 #: Colour options of the home-page map (the timeline offers all of COLOR_BY).
 MAP_OPTIONS = {k: COLOR_BY[k] for k in ("cme", "tool", "institution")}
@@ -173,6 +173,38 @@ def intro() -> list[Any]:
     return [html.Div(cards, className="intro")]  # text justified (style.css)
 
 
+def explorer_card() -> html.Div:
+    """The DESTEST structure explorer in a card, with buttons for full screen and a new tab."""
+    tools = html.Div(
+        [
+            html.Button("Full screen", id="explorer-full", className="btn", n_clicks=0),
+            html.A("New tab", href=EXPLORER_URL, target="_blank", className="btn btn-light"),
+        ],
+        className="btn-row",
+    )
+    return card(
+        html.Iframe(
+            id="cme-explorer",
+            src=EXPLORER_URL,
+            title="DESTEST structure explorer",
+            className="explorer-frame",
+        ),
+        title="Test procedures, CME series and exercises",
+        tools=tools,
+    )
+
+
+# Full screen in the browser (no server round trip).
+clientside_callback(
+    "function(n) { const f = document.getElementById('cme-explorer');"
+    " if (n && f && f.requestFullscreen) { f.requestFullscreen(); }"
+    " return window.dash_clientside.no_update; }",
+    Output("explorer-full", "title"),
+    Input("explorer-full", "n_clicks"),
+    prevent_initial_call=True,
+)
+
+
 def layout(**_: Any) -> html.Div:
     names = cme_names()
     body: list[Any] = [_cme_card(n) for n in names] or [
@@ -199,6 +231,8 @@ def layout(**_: Any) -> html.Div:
     return html.Div(
         [
             *intro(),
+            html.H2("Exploring the DESTEST structure", className="section-title"),
+            explorer_card(),
             html.H2("Exercises and contributions", className="section-title"),
             *body,
         ]

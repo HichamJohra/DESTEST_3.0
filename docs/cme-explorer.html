@@ -1,0 +1,1342 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>DESTEST structure explorer</title>
+<style>
+:root {
+  --sans: "Segoe UI", system-ui, -apple-system, "Helvetica Neue", Arial, sans-serif;
+  --bar-h: 54px; --trail-h: 38px; --panel-w: min(440px, 92vw);
+}
+:root, :root[data-theme="light"] {
+  color-scheme: light;
+  --paper: #f4f6f9; --grid: #e6eaf0; --ink: #17212b; --ink-2: #45525f; --ink-3: #6b7783;
+  --surface: #ffffff; --surface-2: #f3f6f8; --rule: #d3dae2; --edge: #9aa7b3;
+  --bar: rgba(250,252,253,.94); --shadow: 0 10px 28px rgba(23,33,43,.14), 0 1px 3px rgba(23,33,43,.10);
+  --card-l: 97%; --card-s: 55%; --line-l: 48%;
+  --s-results-b: #d3f0dc; --s-results-i: #12653a;
+  --s-defined-b: #dce9fb; --s-defined-i: #1d4a91;
+  --s-draft-b: #fbe7b5;   --s-draft-i: #7a5200;
+  --s-planned-b: #ebe3f6; --s-planned-i: #5b3f8c;
+  --s-placeholder-b: #eceff2; --s-placeholder-i: #4b5563;
+  --s-external-b: #e4e6e9; --s-external-i: #4b5563;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  color-scheme: dark;
+  --paper: #0f2236; --grid: #16304a; --ink: #eaf1f8; --ink-2: #b7c9da; --ink-3: #8ea6bd;
+  --surface: #12304c; --surface-2: #183b5c; --rule: #2f5476; --edge: #5f82a4;
+  --bar: rgba(15,41,65,.94); --shadow: 0 10px 28px rgba(0,0,0,.4);
+  --card-l: 19%; --card-s: 35%; --line-l: 62%;
+  --s-results-b: #1d5a3b; --s-results-i: #c9f2d8; --s-defined-b: #1f4f86; --s-defined-i: #d6e7ff;
+  --s-draft-b: #6b5112; --s-draft-i: #ffe6a6; --s-planned-b: #4a3a6e; --s-planned-i: #e7dcff;
+  --s-placeholder-b: #29455f; --s-placeholder-i: #c9d6e3; --s-external-b: #374a5c; --s-external-i: #c9d6e3;
+} }
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --paper: #0f2236; --grid: #16304a; --ink: #eaf1f8; --ink-2: #b7c9da; --ink-3: #8ea6bd;
+  --surface: #12304c; --surface-2: #183b5c; --rule: #2f5476; --edge: #5f82a4;
+  --bar: rgba(15,41,65,.94); --shadow: 0 10px 28px rgba(0,0,0,.4);
+  --card-l: 19%; --card-s: 35%; --line-l: 62%;
+  --s-results-b: #1d5a3b; --s-results-i: #c9f2d8; --s-defined-b: #1f4f86; --s-defined-i: #d6e7ff;
+  --s-draft-b: #6b5112; --s-draft-i: #ffe6a6; --s-planned-b: #4a3a6e; --s-planned-i: #e7dcff;
+  --s-placeholder-b: #29455f; --s-placeholder-i: #c9d6e3; --s-external-b: #374a5c; --s-external-i: #c9d6e3;
+}
+*, *::before, *::after { box-sizing: border-box; }
+html, body { height: 100%; margin: 0; }
+body { background: var(--paper); color: var(--ink); font: 14px/1.45 var(--sans); overflow: hidden; }
+button { font: inherit; color: inherit; }
+
+/* bar and trail */
+.bar { position: fixed; inset: 0 0 auto 0; height: var(--bar-h); display: flex; align-items: center;
+  gap: 16px; padding: 0 16px; background: var(--bar); border-bottom: 1px solid var(--rule);
+  backdrop-filter: blur(6px); z-index: 20; }
+.brand h1 { margin: 0; font-size: 1.05rem; font-weight: 700; }
+.brand span { font-size: .8rem; color: var(--ink-3); }
+.tools { margin-left: auto; display: flex; gap: 6px; flex-wrap: wrap; }
+.btn { border: 1px solid var(--rule); background: var(--surface); border-radius: 7px; padding: 5px 11px;
+  cursor: pointer; font-size: .86rem; }
+.btn:hover { border-color: var(--edge); }
+.btn[aria-pressed="true"] { background: var(--surface-2); border-color: var(--edge); }
+.trail { position: fixed; top: var(--bar-h); left: 0; right: 0; height: var(--trail-h); display: flex;
+  align-items: center; gap: 4px; padding: 0 16px; font-size: .86rem; color: var(--ink-3);
+  background: var(--bar); border-bottom: 1px solid var(--rule); z-index: 19; overflow-x: auto; white-space: nowrap; }
+.trail button { border: 0; background: none; padding: 3px 6px; border-radius: 5px; cursor: pointer; color: var(--ink-2); }
+.trail button:hover { background: var(--surface-2); }
+.trail button[aria-current="true"] { color: var(--ink); font-weight: 600; }
+
+/* stage */
+.stage { position: fixed; inset: calc(var(--bar-h) + var(--trail-h)) 0 0 0; overflow: hidden; cursor: grab;
+  background-image: linear-gradient(var(--grid) 1px, transparent 1px), linear-gradient(90deg, var(--grid) 1px, transparent 1px);
+  background-size: 28px 28px; }
+.stage.dragging { cursor: grabbing; }
+.world { position: absolute; left: 0; top: 0; transform-origin: 0 0; }
+svg.edges { position: absolute; left: 0; top: 0; width: 1px; height: 1px; overflow: visible; pointer-events: none; }
+.edge-label { font: 600 11px var(--sans); fill: var(--ink-3); }
+
+/* cards */
+.card { --c: hsl(var(--h) var(--card-s) var(--card-l)); --l: hsl(var(--h) 60% var(--line-l));
+  position: absolute; left: 0; top: 0; background: var(--c); border: 1px solid var(--rule);
+  border-top: 4px solid var(--l); border-radius: 9px; padding: 9px 12px 9px; cursor: pointer;
+  box-shadow: 0 1px 2px rgba(0,0,0,.06); user-select: none; will-change: transform, opacity; }
+.card:hover { box-shadow: var(--shadow); }
+/* overview box: neutral grey; overview and test procedures: thicker outline */
+.card.root { --c: hsl(220 8% 95%); --l: hsl(220 6% 38%); border: 2px solid hsl(220 6% 62%); border-top: 7px solid var(--l); }
+:root[data-theme="dark"] .card.root { --c: hsl(220 8% 22%); --l: hsl(220 6% 70%); border-color: hsl(220 6% 45%); }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .card.root { --c: hsl(220 8% 22%); --l: hsl(220 6% 70%); border-color: hsl(220 6% 45%); } }
+.card.framework { border: 2px solid var(--l); border-top-width: 6px; }
+/* exercises: one shade per step of the series, from light (first) to strong and dark (last) */
+.card.exercise { --c: hsl(var(--h) 62% calc(95% - var(--t) * 19%)); --l: hsl(var(--h) 66% calc(66% - var(--t) * 36%)); }
+:root[data-theme="dark"] .card.exercise { --c: hsl(var(--h) 45% calc(16% + var(--t) * 16%)); --l: hsl(var(--h) 70% calc(78% - var(--t) * 22%)); }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .card.exercise {
+  --c: hsl(var(--h) 45% calc(16% + var(--t) * 16%)); --l: hsl(var(--h) 70% calc(78% - var(--t) * 22%)); } }
+.card.selected { outline: 2.5px solid var(--l); outline-offset: 2px; box-shadow: var(--shadow); }
+.card.dim { opacity: .45 !important; }
+.card .kind { font-size: .7rem; text-transform: uppercase; letter-spacing: .07em; color: var(--ink-3); font-weight: 600;
+  display: flex; gap: 6px; align-items: center; }
+.card .kind .code { color: var(--l); }
+.card .title { font-weight: 700; margin: 2px 0 2px; line-height: 1.25; }
+.card.root .title { font-size: 1.3rem; }
+.card.framework .title { font-size: 1.15rem; }
+.card .sub { font-size: .8rem; color: var(--ink-2); }
+.card .foot { display: flex; align-items: center; gap: 6px; margin-top: 7px; font-size: .76rem; color: var(--ink-3); flex-wrap: wrap; }
+.card .chev { margin-left: auto; width: 20px; height: 20px; border-radius: 50%; display: grid; place-items: center;
+  border: 1px solid var(--rule); background: var(--surface); font-size: .7rem; color: var(--ink-2); }
+.card.open .chev { transform: rotate(90deg); }
+.card.placeholder-card { border-style: dashed; border-top-style: solid; }
+.pill { display: inline-block; padding: 1px 8px; border-radius: 999px; font-size: .72rem; font-weight: 600;
+  background: var(--s-placeholder-b); color: var(--s-placeholder-i); }
+.pill.results { background: var(--s-results-b); color: var(--s-results-i); }
+.pill.defined { background: var(--s-defined-b); color: var(--s-defined-i); }
+.pill.draft { background: var(--s-draft-b); color: var(--s-draft-i); }
+.pill.planned { background: var(--s-planned-b); color: var(--s-planned-i); }
+.pill.external { background: var(--s-external-b); color: var(--s-external-i); }
+.badge { display: inline-block; padding: 0 6px; border-radius: 4px; font-size: .68rem; font-weight: 600;
+  border: 1px dashed var(--ink-3); color: var(--ink-2); text-transform: none; letter-spacing: 0; }
+
+/* panel */
+.panel { position: fixed; top: calc(var(--bar-h) + var(--trail-h) + 10px); right: 10px; bottom: 10px; width: var(--panel-w);
+  background: var(--surface); border: 1px solid var(--rule); border-radius: 12px; box-shadow: var(--shadow);
+  overflow: auto; z-index: 15; transform: translateX(calc(100% + 20px)); transition: transform .35s ease; }
+.panel.shown { transform: none; }
+.panel header { position: sticky; top: 0; background: var(--surface); padding: 14px 18px 10px; border-bottom: 1px solid var(--rule);
+  border-top: 5px solid hsl(var(--h) 60% var(--line-l)); border-radius: 12px 12px 0 0; }
+.panel .close { position: absolute; right: 10px; top: 10px; border: 0; background: none; font-size: 1.2rem; cursor: pointer; color: var(--ink-3); }
+.panel .kind { font-size: .72rem; text-transform: uppercase; letter-spacing: .07em; color: var(--ink-3); font-weight: 600; }
+.panel h2 { margin: 2px 0 6px; font-size: 1.2rem; line-height: 1.25; padding-right: 20px; }
+.panel .body { padding: 6px 18px 18px; }
+.panel h3 { font-size: .76rem; text-transform: uppercase; letter-spacing: .07em; color: var(--ink-3); margin: 16px 0 6px; }
+.panel p { margin: 6px 0; text-align: justify; hyphens: auto; }
+.panel ul { margin: 4px 0; padding-left: 18px; }
+.panel li { margin: 3px 0; }
+.panel .muted { color: var(--ink-3); font-size: .85rem; }
+.panel .note { background: var(--s-draft-b); color: var(--s-draft-i); border-radius: 8px; padding: 8px 10px; font-size: .86rem; }
+.go { border: 0; background: none; padding: 0; cursor: pointer; color: hsl(var(--h, 212) 60% var(--line-l)); font-weight: 600; text-align: left; }
+.go:hover { text-decoration: underline; }
+.rows { display: flex; flex-direction: column; gap: 5px; }
+.row { display: flex; align-items: center; gap: 8px; }
+.row .pill { margin-left: auto; }
+.links a { display: inline-block; margin: 4px 6px 0 0; padding: 4px 10px; border-radius: 6px; border: 1px solid var(--rule);
+  color: var(--ink); text-decoration: none; font-size: .85rem; }
+
+/* zoom and legend */
+.zoom { position: fixed; left: 12px; bottom: 12px; display: flex; gap: 4px; z-index: 12; }
+.zoom .btn { width: 32px; padding: 4px 0; }
+.legend { position: fixed; left: 130px; bottom: 12px; z-index: 12; display: flex; flex-wrap: wrap; gap: 10px; align-items: center;
+  background: var(--bar); border: 1px solid var(--rule); border-radius: 8px; padding: 5px 10px; font-size: .76rem; color: var(--ink-2);
+  max-width: calc(100vw - 150px); }
+.legend span { display: inline-flex; align-items: center; gap: 5px; }
+.embedded .brand span { display: none; }
+@media (max-width: 760px) { .legend { display: none; } .brand span { display: none; } }
+</style>
+</head>
+<body>
+<header class="bar">
+  <div class="brand"><h1 id="appTitle"></h1><span id="appSub"></span></div>
+  <nav class="tools">
+    <button class="btn" id="btnTop" type="button" title="Back to the start (Home)">Top</button>
+    <button class="btn" id="btnBack" type="button" title="Up one level (Backspace)">Back</button>
+    <button class="btn" id="btnAll" type="button" aria-pressed="false" title="Show everything (F)">Full view</button>
+    <button class="btn" id="btnTheme" type="button" title="Light or dark">◐</button>
+  </nav>
+</header>
+<nav class="trail" id="trail" aria-label="Where you are"></nav>
+<main class="stage" id="stage">
+  <div class="world" id="world"><svg class="edges" id="edges"></svg></div>
+</main>
+<div class="zoom">
+  <button class="btn" id="zoomOut" type="button" title="Zoom out">−</button>
+  <button class="btn" id="zoomFit" type="button" title="Re-centre">○</button>
+  <button class="btn" id="zoomIn" type="button" title="Zoom in">+</button>
+</div>
+<div class="legend" id="legend"></div>
+<aside class="panel" id="panel" aria-live="polite"></aside>
+
+<script type="application/json" id="data">{
+ "title": "From building to building stock",
+ "subtitle": "Simulation test procedures and their common modelling exercises (CMEs)",
+ "description": "Each test procedure is a set of CME series. Within a series, the exercises build on each other, from simple to complex: participants model the same well-defined case with their own tools, then compare and discuss the results. DESTEST extends the BESTEST idea from the building to the district; DC-TEST extends DESTEST to the city and the building stock.",
+ "id": "ROOT",
+ "kind": "root",
+ "hue": 220,
+ "children": [
+  {
+   "id": "BESTEST",
+   "name": "BESTEST",
+   "scale": "Building",
+   "status": "external",
+   "hue": 280,
+   "summary": "Building Energy Simulation Test (ANSI/ASHRAE Standard 140)",
+   "description": "Established procedure to test and diagnose building energy simulation programs with a series of standard test cases. DESTEST is inspired by its principles, and DESTEST participants are recommended to validate their building models with BESTEST (or the methods of ISO 52017-1) first.",
+   "next": {
+    "id": "DESTEST",
+    "label": "inspired"
+   },
+   "note": "",
+   "links": [],
+   "kind": "framework",
+   "children": []
+  },
+  {
+   "id": "DESTEST",
+   "name": "DESTEST",
+   "scale": "District",
+   "status": "results",
+   "hue": 212,
+   "summary": "District Energy Simulation Test (started in IBPSA Project 1)",
+   "description": "Common modelling exercises for district energy systems: buildings and clusters of buildings, thermal and electrical networks, first separately, then together. The results are compared with a reference built from all submissions and the lessons are gathered into guidelines for good modelling practice.",
+   "next": {
+    "id": "CITY",
+    "label": "extended by DC-TEST"
+   },
+   "note": "",
+   "links": [],
+   "kind": "framework",
+   "children": [
+    {
+     "id": "DHN",
+     "name": "District heating network",
+     "status": "results",
+     "hue": 4,
+     "description": "The district heating distribution network only (16 single-family dwellings in two streets, radial network, nodes a to i). Buildings are deterministic heat-demand profiles and the plant an ideal source. Exercises to be done in order, from the first to the last.",
+     "feeds_into": [],
+     "note": "",
+     "links": [],
+     "kind": "series",
+     "children": [
+      {
+       "id": "CME_DHN_1",
+       "title": "Steady-state simulation",
+       "status": "results",
+       "old_name": "Network_0 (CE 0)",
+       "optional": false,
+       "submissions": 7,
+       "follows": [],
+       "alternative": [],
+       "changes": [],
+       "aim": "Check the fundamental correctness of pressure drop and heat losses.",
+       "description": "All boundary conditions are constant (supply temperature 70 °C, heat load of each building); the network is simulated until steady state.",
+       "compared": [
+        "Mass flow",
+        "Pressure drops",
+        "Supply and return temperatures along the network",
+        "Heat loss",
+        "Heat supplied",
+        "Physics checks"
+       ],
+       "note": "",
+       "links": [],
+       "kind": "exercise",
+       "hue": 4,
+       "children": []
+      },
+      {
+       "id": "CME_DHN_2",
+       "title": "Dynamic simulation",
+       "status": "results",
+       "old_name": "Network_1 (CE 1)",
+       "optional": false,
+       "submissions": 1,
+       "follows": [
+        "CME_DHN_1"
+       ],
+       "alternative": [],
+       "changes": [
+        "Building heat demand profiles are time-dependent",
+        "Substation valves control the mass flow (30 K over the heat exchanger)"
+       ],
+       "aim": "Check the dynamic heat losses, temperature and pressure distribution.",
+       "description": "The network of CME_DHN_1 over one week, with a time-dependent heat load per building and constant pipe boundary temperature (ground not modelled).",
+       "compared": [
+        "9 time series every 900 s: temperatures, mass flow, heat delivered, heat losses, pressure drops",
+        "MBE and CVRMSE against the reference",
+        "Physics checks"
+       ],
+       "note": "",
+       "links": [],
+       "kind": "exercise",
+       "hue": 4,
+       "children": []
+      },
+      {
+       "id": "CME_DHN_3",
+       "title": "Ground modelling",
+       "status": "draft",
+       "old_name": "Network_2_GRD (CE 2)",
+       "optional": true,
+       "follows": [
+        "CME_DHN_2"
+       ],
+       "alternative": [],
+       "changes": [
+        "Ground surrounding the pipes is modelled",
+        "Outdoor weather conditions act on the ground"
+       ],
+       "aim": "Check the influence of ground modelling.",
+       "description": "Optional variation of the dynamic case, for tools that can model the ground around the pipes and the weather impact. Others go straight to CME_DHN_4.",
+       "compared": [],
+       "note": "",
+       "links": [],
+       "kind": "exercise",
+       "hue": 4,
+       "children": []
+      },
+      {
+       "id": "CME_DHN_4",
+       "title": "Low-temperature network",
+       "status": "draft",
+       "old_name": "Network_3_LowTemp (CE 3)",
+       "optional": false,
+       "follows": [
+        "CME_DHN_3"
+       ],
+       "alternative": [
+        "CME_DHN_2"
+       ],
+       "changes": [
+        "Lower supply temperature",
+        "Lower and more diverse building load profiles",
+        "Deterministic pipe temperature boundary conditions (time series)"
+       ],
+       "aim": "Check the influence of the supply temperature in the network.",
+       "description": "",
+       "compared": [],
+       "note": "",
+       "links": [],
+       "kind": "exercise",
+       "hue": 4,
+       "children": []
+      },
+      {
+       "id": "CME_DHN_5",
+       "title": "Dynamic supply temperature?",
+       "status": "placeholder",
+       "old_name": "(CE 4 in the report table)",
+       "optional": false,
+       "follows": [
+        "CME_DHN_4"
+       ],
+       "alternative": [],
+       "changes": [],
+       "aim": "",
+       "description": "",
+       "compared": [],
+       "note": "Listed with a question mark in the case report.",
+       "links": [],
+       "kind": "exercise",
+       "hue": 4,
+       "children": []
+      }
+     ]
+    },
+    {
+     "id": "SFD",
+     "name": "Single-family dwelling",
+     "status": "defined",
+     "hue": 135,
+     "description": "One single-family dwelling (the building type of the district), without the energy grid: heat demand and indoor temperatures.",
+     "feeds_into": [
+      "CME_DES_1"
+     ],
+     "note": "",
+     "links": [],
+     "kind": "series",
+     "children": [
+      {
+       "id": "CME_SFD_1",
+       "title": "Base case (1980s, ISO occupancy)",
+       "status": "defined",
+       "old_name": "SFD_1_1980s_ISO (CE 1)",
+       "optional": false,
+       "follows": [],
+       "alternative": [],
+       "changes": [],
+       "aim": "Check the dynamics of heat demand and indoor temperature.",
+       "description": "",
+       "compared": [
+        "Indoor temperatures",
+        "Heating loads"
+       ],
+       "note": "",
+       "links": [],
+       "kind": "exercise",
+       "hue": 135,
+       "children": []
+      },
+      {
+       "id": "CME_SFD_2",
+       "title": "2000s envelope",
+       "status": "defined",
+       "old_name": "CE 2",
+       "optional": false,
+       "follows": [
+        "CME_SFD_1"
+       ],
+       "alternative": [],
+       "changes": [
+        "Building envelope insulation class (2000s)"
+       ],
+       "aim": "Check the influence of the envelope insulation class.",
+       "description": "",
+       "compared": [],
+       "note": "",
+       "links": [],
+       "kind": "exercise",
+       "hue": 135,
+       "children": []
+      },
+      {
+       "id": "CME_SFD_3",
+       "title": "2010s envelope",
+       "status": "defined",
+       "old_name": "CE 3",
+       "optional": false,
+       "follows": [
+        "CME_SFD_2"
+       ],
+       "alternative": [],
+       "changes": [
+        "Building envelope insulation class (2010s)"
+       ],
+       "aim": "Check the influence of the envelope insulation class.",
+       "description": "",
+       "compared": [],
+       "note": "",
+       "links": [],
+       "kind": "exercise",
+       "hue": 135,
+       "children": []
+      },
+      {
+       "id": "CME_SFD_4",
+       "title": "Diverse occupancy",
+       "status": "defined",
+       "old_name": "CE 4",
+       "optional": false,
+       "follows": [
+        "CME_SFD_3"
+       ],
+       "alternative": [],
+       "changes": [
+        "Occupancy schedule (one deterministic schedule per dwelling)"
+       ],
+       "aim": "Check the influence of the occupancy schedule; the 16 dwellings are aggregated.",
+       "description": "",
+       "compared": [],
+       "note": "The summary table of the case report does not match its text (e.g. CE 2 = 1980s with StRoBe profiles); the text is followed here. To be checked.",
+       "links": [],
+       "kind": "exercise",
+       "hue": 135,
+       "children": []
+      },
+      {
+       "id": "CME_SFD_5",
+       "title": "To be defined",
+       "status": "placeholder",
+       "old_name": "",
+       "optional": false,
+       "follows": [
+        "CME_SFD_4"
+       ],
+       "alternative": [],
+       "changes": [],
+       "aim": "",
+       "description": "",
+       "compared": [],
+       "note": "",
+       "links": [],
+       "kind": "exercise",
+       "hue": 135,
+       "children": []
+      }
+     ]
+    },
+    {
+     "id": "OFF",
+     "name": "Office building",
+     "status": "planned",
+     "hue": 265,
+     "description": "A series on an office building alone (mentioned in the case report).",
+     "feeds_into": [],
+     "note": "",
+     "links": [],
+     "kind": "series",
+     "children": [
+      {
+       "id": "CME_OFF_1",
+       "title": "To be defined",
+       "status": "placeholder",
+       "old_name": "",
+       "optional": false,
+       "follows": [],
+       "alternative": [],
+       "changes": [],
+       "aim": "",
+       "description": "",
+       "compared": [],
+       "note": "",
+       "links": [],
+       "kind": "exercise",
+       "hue": 265,
+       "children": []
+      }
+     ]
+    },
+    {
+     "id": "BCL",
+     "name": "Cluster of buildings (no network)",
+     "status": "placeholder",
+     "hue": 185,
+     "description": "Several buildings simulated together without an energy network: diversity of loads, aggregation, shading between buildings.",
+     "feeds_into": [
+      "CME_DES_1"
+     ],
+     "note": "",
+     "links": [],
+     "kind": "series",
+     "children": [
+      {
+       "id": "CME_BCL_1",
+       "title": "To be defined",
+       "status": "placeholder",
+       "old_name": "",
+       "optional": false,
+       "follows": [],
+       "alternative": [],
+       "changes": [],
+       "aim": "",
+       "description": "",
+       "compared": [],
+       "note": "",
+       "links": [],
+       "kind": "exercise",
+       "hue": 185,
+       "children": []
+      }
+     ]
+    },
+    {
+     "id": "DCN",
+     "name": "District cooling network",
+     "status": "placeholder",
+     "hue": 215,
+     "description": "The district cooling counterpart of the DHN series.",
+     "feeds_into": [
+      "CME_DES_2"
+     ],
+     "note": "",
+     "links": [],
+     "kind": "series",
+     "children": [
+      {
+       "id": "CME_DCN_1",
+       "title": "Steady-state simulation?",
+       "status": "placeholder",
+       "old_name": "",
+       "optional": false,
+       "follows": [],
+       "alternative": [],
+       "changes": [],
+       "aim": "",
+       "description": "",
+       "compared": [],
+       "note": "",
+       "links": [],
+       "kind": "exercise",
+       "hue": 215,
+       "children": []
+      },
+      {
+       "id": "CME_DCN_2",
+       "title": "Dynamic simulation?",
+       "status": "placeholder",
+       "old_name": "",
+       "optional": false,
+       "follows": [
+        "CME_DCN_1"
+       ],
+       "alternative": [],
+       "changes": [],
+       "aim": "",
+       "description": "",
+       "compared": [],
+       "note": "",
+       "links": [],
+       "kind": "exercise",
+       "hue": 215,
+       "children": []
+      }
+     ]
+    },
+    {
+     "id": "LVG",
+     "name": "Low-voltage distribution grid",
+     "status": "placeholder",
+     "hue": 48,
+     "description": "Electrical distribution grid of the district: load flow, voltages, losses, with heat pumps, PV and electric vehicles.",
+     "feeds_into": [
+      "CME_DES_2"
+     ],
+     "note": "",
+     "links": [],
+     "kind": "series",
+     "children": [
+      {
+       "id": "CME_LVG_1",
+       "title": "Load flow of the district grid?",
+       "status": "placeholder",
+       "old_name": "",
+       "optional": false,
+       "follows": [],
+       "alternative": [],
+       "changes": [],
+       "aim": "",
+       "description": "",
+       "compared": [],
+       "note": "",
+       "links": [],
+       "kind": "exercise",
+       "hue": 48,
+       "children": []
+      }
+     ]
+    },
+    {
+     "id": "DES",
+     "name": "Building clusters and energy networks combined",
+     "status": "planned",
+     "hue": 320,
+     "description": "Clusters of buildings connected to the networks: the coupling between explicit dynamic building models and dynamic network models (the plant is not considered).",
+     "feeds_into": [],
+     "note": "",
+     "links": [],
+     "kind": "series",
+     "children": [
+      {
+       "id": "CME_DES_1",
+       "title": "Buildings + district heating network",
+       "status": "planned",
+       "old_name": "",
+       "optional": false,
+       "follows": [],
+       "alternative": [],
+       "changes": [],
+       "aim": "Couple the dwellings of the SFD series with the network of the DHN series.",
+       "description": "",
+       "compared": [],
+       "note": "",
+       "links": [],
+       "kind": "exercise",
+       "hue": 320,
+       "children": []
+      },
+      {
+       "id": "CME_DES_2",
+       "title": "Multi-energy district (heat, cold, electricity)?",
+       "status": "placeholder",
+       "old_name": "",
+       "optional": false,
+       "follows": [
+        "CME_DES_1"
+       ],
+       "alternative": [],
+       "changes": [],
+       "aim": "",
+       "description": "",
+       "compared": [],
+       "note": "",
+       "links": [],
+       "kind": "exercise",
+       "hue": 320,
+       "children": []
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "CITY",
+   "name": "City-scale TEST",
+   "scale": "City",
+   "status": "placeholder",
+   "hue": 168,
+   "summary": "Part of DC-TEST (under development)",
+   "description": "Extends DESTEST from the district (dozens of buildings) to the city scale. Open to physics-based, grey-box and data-driven approaches.",
+   "next": {
+    "id": "STOCK",
+    "label": "and"
+   },
+   "note": "",
+   "links": [],
+   "kind": "framework",
+   "children": [
+    {
+     "id": "CGE",
+     "name": "City model generation",
+     "status": "placeholder",
+     "hue": 150,
+     "description": "From GIS and 3D city data to a simulation-ready city model.",
+     "feeds_into": [],
+     "note": "",
+     "links": [],
+     "kind": "series",
+     "children": [
+      {
+       "id": "CME_CGE_1",
+       "title": "Geometry and data preprocessing?",
+       "status": "placeholder",
+       "old_name": "",
+       "optional": false,
+       "follows": [],
+       "alternative": [],
+       "changes": [],
+       "aim": "",
+       "description": "",
+       "compared": [],
+       "note": "",
+       "links": [],
+       "kind": "exercise",
+       "hue": 150,
+       "children": []
+      }
+     ]
+    },
+    {
+     "id": "CED",
+     "name": "City-scale energy demand",
+     "status": "placeholder",
+     "hue": 172,
+     "description": "Heating, cooling and electricity demand of all buildings of a city.",
+     "feeds_into": [],
+     "note": "",
+     "links": [],
+     "kind": "series",
+     "children": [
+      {
+       "id": "CME_CED_1",
+       "title": "Annual demand of a city quarter?",
+       "status": "placeholder",
+       "old_name": "",
+       "optional": false,
+       "follows": [],
+       "alternative": [],
+       "changes": [],
+       "aim": "",
+       "description": "",
+       "compared": [],
+       "note": "",
+       "links": [],
+       "kind": "exercise",
+       "hue": 172,
+       "children": []
+      },
+      {
+       "id": "CME_CED_2",
+       "title": "Hourly demand profiles?",
+       "status": "placeholder",
+       "old_name": "",
+       "optional": false,
+       "follows": [
+        "CME_CED_1"
+       ],
+       "alternative": [],
+       "changes": [],
+       "aim": "",
+       "description": "",
+       "compared": [],
+       "note": "",
+       "links": [],
+       "kind": "exercise",
+       "hue": 172,
+       "children": []
+      }
+     ]
+    },
+    {
+     "id": "CES",
+     "name": "City-scale energy systems",
+     "status": "placeholder",
+     "hue": 195,
+     "description": "Networks and supply systems at city scale.",
+     "feeds_into": [],
+     "note": "",
+     "links": [],
+     "kind": "series",
+     "children": [
+      {
+       "id": "CME_CES_1",
+       "title": "To be defined",
+       "status": "placeholder",
+       "old_name": "",
+       "optional": false,
+       "follows": [],
+       "alternative": [],
+       "changes": [],
+       "aim": "",
+       "description": "",
+       "compared": [],
+       "note": "",
+       "links": [],
+       "kind": "exercise",
+       "hue": 195,
+       "children": []
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "STOCK",
+   "name": "Building stock-scale TEST",
+   "scale": "Building stock",
+   "status": "placeholder",
+   "hue": 32,
+   "summary": "Part of DC-TEST (under development)",
+   "description": "Building stock models (regional or national): from raw data to archetypes, stock simulation and scenarios. Open to physics-based, grey-box and data-driven approaches.",
+   "note": "",
+   "links": [],
+   "kind": "framework",
+   "children": [
+    {
+     "id": "BSW",
+     "name": "Building stock modelling workflow",
+     "status": "placeholder",
+     "hue": 26,
+     "description": "The main steps of a stock model, each as an exercise.",
+     "feeds_into": [],
+     "note": "",
+     "links": [],
+     "kind": "series",
+     "children": [
+      {
+       "id": "CME_BSW_1",
+       "title": "Raw data preprocessing",
+       "status": "placeholder",
+       "old_name": "",
+       "optional": false,
+       "follows": [],
+       "alternative": [],
+       "changes": [],
+       "aim": "Clean, harmonise and complete building registers, EPC and GIS data.",
+       "description": "",
+       "compared": [],
+       "note": "",
+       "links": [],
+       "kind": "exercise",
+       "hue": 26,
+       "children": []
+      },
+      {
+       "id": "CME_BSW_2",
+       "title": "Archetype clustering",
+       "status": "placeholder",
+       "old_name": "",
+       "optional": false,
+       "follows": [
+        "CME_BSW_1"
+       ],
+       "alternative": [],
+       "changes": [],
+       "aim": "Define archetypes / cluster the stock.",
+       "description": "",
+       "compared": [],
+       "note": "",
+       "links": [],
+       "kind": "exercise",
+       "hue": 26,
+       "children": []
+      },
+      {
+       "id": "CME_BSW_3",
+       "title": "Stock energy simulation",
+       "status": "placeholder",
+       "old_name": "",
+       "optional": false,
+       "follows": [
+        "CME_BSW_2"
+       ],
+       "alternative": [],
+       "changes": [],
+       "aim": "",
+       "description": "",
+       "compared": [],
+       "note": "",
+       "links": [],
+       "kind": "exercise",
+       "hue": 26,
+       "children": []
+      },
+      {
+       "id": "CME_BSW_4",
+       "title": "Calibration against measured consumption",
+       "status": "placeholder",
+       "old_name": "",
+       "optional": false,
+       "follows": [
+        "CME_BSW_3"
+       ],
+       "alternative": [],
+       "changes": [],
+       "aim": "",
+       "description": "",
+       "compared": [],
+       "note": "",
+       "links": [],
+       "kind": "exercise",
+       "hue": 26,
+       "children": []
+      },
+      {
+       "id": "CME_BSW_5",
+       "title": "Renovation and decarbonisation scenarios",
+       "status": "placeholder",
+       "old_name": "",
+       "optional": false,
+       "follows": [
+        "CME_BSW_4"
+       ],
+       "alternative": [],
+       "changes": [],
+       "aim": "",
+       "description": "",
+       "compared": [],
+       "note": "",
+       "links": [],
+       "kind": "exercise",
+       "hue": 26,
+       "children": []
+      }
+     ]
+    },
+    {
+     "id": "BDD",
+     "name": "Data-driven and grey-box stock models",
+     "status": "placeholder",
+     "hue": 50,
+     "description": "The same cases with data-driven or grey-box approaches.",
+     "feeds_into": [],
+     "note": "",
+     "links": [],
+     "kind": "series",
+     "children": [
+      {
+       "id": "CME_BDD_1",
+       "title": "To be defined",
+       "status": "placeholder",
+       "old_name": "",
+       "optional": false,
+       "follows": [],
+       "alternative": [],
+       "changes": [],
+       "aim": "",
+       "description": "",
+       "compared": [],
+       "note": "",
+       "links": [],
+       "kind": "exercise",
+       "hue": 50,
+       "children": []
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}</script>
+<script>
+(function () {
+'use strict';
+const ROOT = JSON.parse(document.getElementById('data').textContent);
+const STATUS = { results: 'Results available', defined: 'Defined', draft: 'Draft', planned: 'Planned',
+                 placeholder: 'Placeholder', external: 'External' };
+const KIND = { root: 'Overview', framework: 'Test procedure', series: 'CME series', exercise: 'Exercise' };
+const W = { root: 420, framework: 290, series: 250, exercise: 226 };
+const GAP = { root: 120, framework: 34, series: 64 };   // between the children of a node
+const VGAP = [70, 80, 56];                              // between levels
+const COL_GAP = 46;         // between the exercises of a series (one above the other)
+const COL_INDENT = 14;      // exercises slightly right of their series
+const COL_ROOM = 110;       // room right of the column for the alternative paths
+
+// ---- model ---------------------------------------------------------------------------
+const byId = new Map();
+(function walk(n, parent, depth) {
+  n.parent = parent; n.depth = depth; byId.set(n.id, n);
+  n.children.forEach(c => walk(c, n, depth + 1));
+})(ROOT, null, 0);
+const followers = new Map();   // exercise id -> exercises that follow it
+byId.forEach(n => (n.follows || []).concat(n.alternative || []).forEach(f => {
+  if (!followers.has(f)) followers.set(f, []);
+  followers.get(f).push(n);
+}));
+const count = (n, kind) => n.kind === kind ? 1 : n.children.reduce((a, c) => a + count(c, kind), 0);
+const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+const pill = s => `<span class="pill ${esc(s)}">${esc(STATUS[s] || s || '')}</span>`;
+const ancestors = n => { const a = []; while (n) { a.unshift(n); n = n.parent; } return a; };
+
+let expanded = new Set(['ROOT']);
+let selected = null;
+let fullView = false;
+
+// ---- cards ----------------------------------------------------------------------------
+const world = document.getElementById('world');
+const svg = document.getElementById('edges');
+const cards = new Map(); const H = new Map();
+
+function cardHTML(n) {
+  const kids = n.children.length;
+  let kind = KIND[n.kind], sub = '', foot = '';
+  if (n.kind === 'root') { sub = esc(n.subtitle); foot = `${count(n, 'framework')} test procedures · ${count(n, 'exercise')} exercises`; }
+  if (n.kind === 'framework') { kind += ` · ${esc(n.scale)}`; sub = esc(n.summary);
+    foot = kids ? `${kids} series · ${count(n, 'exercise')} exercises` : ''; }
+  if (n.kind === 'series') { sub = ''; foot = `${kids} exercise${kids === 1 ? '' : 's'}`; }
+  if (n.kind === 'exercise') {
+    kind = `<span class="code">${esc(n.id)}</span>` + (n.optional ? '<span class="badge">optional</span>' : '');
+    sub = esc(n.old_name || '');
+    if (n.submissions) foot = `${n.submissions} submission${n.submissions === 1 ? '' : 's'}`;
+  }
+  const title = n.kind === 'root' ? n.title : (n.kind === 'exercise' ? n.title : n.name);
+  return `<div class="kind">${kind}</div><div class="title">${esc(title)}</div>` +
+    (sub ? `<div class="sub">${sub}</div>` : '') +
+    `<div class="foot">${n.status ? pill(n.status) : ''}<span>${foot}</span>` +
+    (kids ? '<span class="chev" aria-hidden="true">▸</span>' : '') + '</div>';
+}
+byId.forEach(n => {
+  const el = document.createElement('div');
+  el.className = `card ${n.kind}` + (n.status === 'placeholder' ? ' placeholder-card' : '');
+  el.style.width = W[n.kind] + 'px';
+  el.style.setProperty('--h', n.hue);
+  if (n.kind === 'exercise') {   // shade: position in the series, 0 (first) to 1 (last)
+    const sib = n.parent.children, i = sib.indexOf(n);
+    el.style.setProperty('--t', sib.length > 1 ? i / (sib.length - 1) : 0.5);
+  }
+  el.innerHTML = cardHTML(n);
+  el.tabIndex = 0;
+  el.addEventListener('click', e => { e.stopPropagation(); choose(n, e.target.closest('.chev') != null); });
+  el.addEventListener('keydown', e => { if (e.key === 'Enter') choose(n, false); });
+  world.appendChild(el); cards.set(n.id, el);
+});
+function measure() { byId.forEach(n => { const el = cards.get(n.id); el.style.display = 'block'; H.set(n.id, el.offsetHeight); }); }
+measure();
+
+// ---- layout ---------------------------------------------------------------------------
+const kidsOf = n => (expanded.has(n.id) ? n.children : []);
+function layout() {
+  const size = new Map(), visible = [];
+  const column = n => n.kind === 'series' && kidsOf(n).length > 0;
+  (function sz(n) {
+    const k = kidsOf(n);
+    if (column(n)) { k.forEach(c => size.set(c.id, W.exercise)); size.set(n.id, Math.max(W.series, W.exercise + COL_INDENT) + COL_ROOM); return size.get(n.id); }
+    const s = k.length ? k.reduce((a, c) => a + sz(c), 0) + (GAP[n.kind] || 30) * (k.length - 1) : 0;
+    size.set(n.id, Math.max(W[n.kind], s)); return size.get(n.id);
+  })(ROOT);
+  (function vis(n) { visible.push(n); kidsOf(n).forEach(vis); })(ROOT);
+  const rowH = []; visible.forEach(n => { if (n.kind !== 'exercise') rowH[n.depth] = Math.max(rowH[n.depth] || 0, H.get(n.id)); });
+  const rowY = [0]; for (let d = 1; d < rowH.length; d++) rowY[d] = rowY[d - 1] + rowH[d - 1] + VGAP[d - 1];
+  const pos = new Map();
+  (function place(n, left) {
+    const s = size.get(n.id);
+    if (column(n)) {   // the series, then its exercises one above the other
+      const x = left + Math.max(W.series, W.exercise + COL_INDENT) / 2;
+      pos.set(n.id, { x, y: rowY[n.depth] });
+      let y = rowY[n.depth] + H.get(n.id) + VGAP[n.depth];
+      kidsOf(n).forEach(c => { pos.set(c.id, { x: x + COL_INDENT, y }); y += H.get(c.id) + COL_GAP; });
+      return;
+    }
+    const x = left + s / 2;
+    pos.set(n.id, { x, y: rowY[n.depth] });
+    const k = kidsOf(n); if (!k.length) return;
+    const g = GAP[n.kind] || 30, tot = k.reduce((a, c) => a + size.get(c.id), 0) + g * (k.length - 1);
+    let l = x - tot / 2; k.forEach(c => { place(c, l); l += size.get(c.id) + g; });
+  })(ROOT, 0);
+  return { pos, visible: new Set(visible.map(n => n.id)) };
+}
+
+// ---- animation --------------------------------------------------------------------------
+let cur = new Map();          // id -> {x, y, o}
+let anim = null;
+let cam = { tx: 0, ty: 0, k: 1 };
+const stage = document.getElementById('stage');
+const ease = t => t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+const nearestVisible = (n, vis) => { while (n && !vis.has(n.id)) n = n.parent; return n; };
+
+function update(focus, instant) {
+  const { pos, visible } = layout();
+  const from = new Map(), to = new Map();
+  visible.forEach(id => {
+    const n = byId.get(id), t = pos.get(id);
+    to.set(id, { x: t.x, y: t.y, o: 1 });
+    if (cur.has(id)) from.set(id, cur.get(id));
+    else { const p = n.parent && (cur.get(n.parent.id) || pos.get(n.parent.id)); from.set(id, p ? { x: p.x, y: p.y, o: 0 } : { ...t, o: 0 }); }
+  });
+  cur.forEach((c, id) => {
+    if (visible.has(id)) return;
+    const a = nearestVisible(byId.get(id), visible), t = pos.get(a.id);
+    from.set(id, c); to.set(id, { x: t.x, y: t.y, o: 0 });
+  });
+  const camFrom = { ...cam }, camTo = fitCamera(focus, pos, visible);
+  if (anim) cancelAnimationFrame(anim.raf);
+  const t0 = performance.now(), dur = instant ? 0 : 520;
+  const step = now => {
+    const e = dur ? ease(Math.min(1, (now - t0) / dur)) : 1;
+    const next = new Map();
+    to.forEach((b, id) => { const a = from.get(id); next.set(id, { x: a.x + (b.x - a.x) * e, y: a.y + (b.y - a.y) * e, o: a.o + (b.o - a.o) * e }); });
+    cur = next;
+    if (camTo) cam = { tx: camFrom.tx + (camTo.tx - camFrom.tx) * e, ty: camFrom.ty + (camTo.ty - camFrom.ty) * e, k: camFrom.k + (camTo.k - camFrom.k) * e };
+    paint();
+    if (e < 1) anim.raf = requestAnimationFrame(step);
+    else { cur.forEach((c, id) => { if (!visible.has(id)) cur.delete(id); }); paint(); anim = null; }
+  };
+  anim = { raf: requestAnimationFrame(step) };
+}
+
+function boxOf(ids, pos) {
+  let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+  ids.forEach(id => { const p = pos.get(id), n = byId.get(id), w = W[n.kind];
+    x0 = Math.min(x0, p.x - w / 2); x1 = Math.max(x1, p.x + w / 2); y0 = Math.min(y0, p.y); y1 = Math.max(y1, p.y + H.get(id)); });
+  return { x0, y0, x1, y1 };
+}
+function fitCamera(focus, pos, visible) {
+  let ids;
+  if (fullView || !focus || focus === ROOT) ids = [...visible];
+  else {
+    ids = [focus.id].concat(kidsOf(focus).map(c => c.id));
+    if (focus.kind === 'exercise' && focus.parent) ids = ids.concat(focus.parent.children.map(c => c.id), [focus.parent.id]);
+  }
+  ids = ids.filter(id => pos.has(id));
+  if (!ids.length) return null;
+  const b = boxOf(ids, pos), pad = 46;
+  const panelW = panel.classList.contains('shown') ? panel.offsetWidth + 20 : 0;
+  const aw = stage.clientWidth - panelW - 2 * pad, ah = stage.clientHeight - 2 * pad - 40;
+  let k = Math.min(1.15, aw / (b.x1 - b.x0), ah / (b.y1 - b.y0));
+  const focused = focus && focus !== ROOT && !fullView;
+  if (focused && k < 0.8) {   // too small to read: keep the text readable, centre on the focus
+    k = 0.8;
+    const p = pos.get(focus.id), cx = p.x, cy = Math.min(b.y0 + (b.y1 - b.y0) / 2, p.y + H.get(focus.id) / 2);
+    return { k, tx: pad + aw / 2 - cx * k, ty: pad + ah / 2 - cy * k };
+  }
+  return { k, tx: pad + (aw - (b.x1 - b.x0) * k) / 2 - b.x0 * k, ty: pad + (ah - (b.y1 - b.y0) * k) / 2 - b.y0 * k };
+}
+
+// ---- painting ---------------------------------------------------------------------------
+function paint() {
+  world.style.transform = `translate(${cam.tx}px, ${cam.ty}px) scale(${cam.k})`;
+  byId.forEach(n => {
+    const el = cards.get(n.id), c = cur.get(n.id);
+    if (!c) { el.style.display = 'none'; return; }
+    el.style.display = 'block';
+    el.style.transform = `translate(${c.x - W[n.kind] / 2}px, ${c.y}px)`;
+    el.style.opacity = c.o;
+    el.classList.toggle('open', expanded.has(n.id) && n.children.length > 0);
+    el.classList.toggle('selected', selected === n);
+  });
+  drawEdges();
+}
+const P = (x, y) => `${x.toFixed(1)} ${y.toFixed(1)}`;
+function lineColor(n) { return `hsl(${n.hue} 55% ${getComputedStyle(document.documentElement).getPropertyValue('--line-l').trim() || '48%'})`; }
+function arrowHead(x, y, ang, color, o) {
+  const s = 7, a1 = ang + 2.6, a2 = ang - 2.6;
+  return `<path d="M${P(x, y)} L${P(x + s * Math.cos(a1), y + s * Math.sin(a1))} L${P(x + s * Math.cos(a2), y + s * Math.sin(a2))}Z" fill="${color}" opacity="${o}"/>`;
+}
+function drawEdges() {
+  let out = '';
+  const edge = getComputedStyle(document.documentElement).getPropertyValue('--edge').trim();
+  // tree edges (elbows)
+  cur.forEach((c, id) => {
+    const n = byId.get(id); if (!n.parent || !cur.has(n.parent.id)) return;
+    if (n.kind === 'exercise' && n.parent.children[0] !== n) return;
+    const p = cur.get(n.parent.id), py = p.y + H.get(n.parent.id), my = py + (c.y - py) / 2, o = Math.min(c.o, p.o);
+    out += `<path d="M${P(p.x, py)} V${my.toFixed(1)} H${c.x.toFixed(1)} V${c.y.toFixed(1)}" fill="none" stroke="${edge}" stroke-width="1.4" opacity="${o}"/>`;
+  });
+  // lineage between test procedures
+  cur.forEach((c, id) => {
+    const n = byId.get(id); if (!n.next || !cur.has(n.next.id)) return;
+    const d = cur.get(n.next.id), m = byId.get(n.next.id), o = Math.min(c.o, d.o);
+    const y = c.y + 34, x0 = c.x + W[n.kind] / 2 + 6, x1 = d.x - W[m.kind] / 2 - 8;
+    out += `<path d="M${P(x0, y)} H${x1.toFixed(1)}" stroke="${edge}" stroke-width="2" stroke-dasharray="6 4" opacity="${o}"/>`;
+    out += arrowHead(x1 + 2, y, 0, edge, o);
+    out += `<text class="edge-label" x="${((x0 + x1) / 2).toFixed(1)}" y="${(y - 8).toFixed(1)}" text-anchor="middle" opacity="${o}">${esc(n.next.label || '')}</text>`;
+  });
+  // transitions between exercises
+  cur.forEach((c, id) => {
+    const n = byId.get(id);
+    const links = (n.follows || []).map(f => [f, false]).concat((n.alternative || []).map(f => [f, true]));
+    links.forEach(([fid, alt]) => {
+      if (!cur.has(fid)) return;
+      const f = byId.get(fid), a = cur.get(fid), o = Math.min(a.o, c.o), col = lineColor(n);
+      const sibs = n.parent ? n.parent.children : [], adjacent = sibs.indexOf(f) === sibs.indexOf(n) - 1 && f.parent === n.parent;
+      let d, hx, hy, ang;
+      if (adjacent && !alt) {   // straight down to the next exercise
+        const y0 = a.y + H.get(fid) + 3, y1 = c.y - 4;
+        d = `M${P(a.x, y0)} V${y1.toFixed(1)}`; hx = c.x; hy = y1 + 2; ang = Math.PI / 2;
+      } else {                  // around the right side (e.g. skipping an optional exercise)
+        const x0 = a.x + W[f.kind] / 2 + 3, y0 = a.y + H.get(fid) / 2, x1 = c.x + W[n.kind] / 2 + 6, y1 = c.y + H.get(id) / 2;
+        const xr = Math.max(x0, x1) + 46 + Math.abs(y1 - y0) * 0.04;
+        d = `M${P(x0, y0)} C${P(xr, y0)} ${P(xr, y1)} ${P(x1, y1)}`; hx = x1 - 2; hy = y1; ang = Math.PI;
+      }
+      out += `<path d="${d}" fill="none" stroke="${col}" stroke-width="2.2" ${alt ? 'stroke-dasharray="6 4"' : ''} opacity="${o}"><title>${esc((n.changes || []).join('\n'))}</title></path>`;
+      out += arrowHead(hx, hy, ang, col, o);
+      if (adjacent && !alt && (n.changes || []).length) {   // number of changes, right of the arrow
+        const mx = a.x + 18, my = (a.y + H.get(fid) + c.y) / 2;
+        out += `<g opacity="${o}"><circle cx="${mx.toFixed(1)}" cy="${my.toFixed(1)}" r="8.5" fill="${col}"/>` +
+          `<text x="${mx.toFixed(1)}" y="${(my + 3.7).toFixed(1)}" text-anchor="middle" style="font:700 10px var(--sans);fill:#fff">${n.changes.length}</text>` +
+          `<title>Changes:\n${esc(n.changes.join('\n'))}</title></g>`;
+      }
+    });
+  });
+  // series feeding into a later exercise
+  const vis = new Set(cur.keys());
+  cur.forEach((c, id) => {
+    const s = byId.get(id); if (!(s.feeds_into || []).length) return;
+    s.feeds_into.forEach(tid => {
+      const src = expanded.has(s.id) && s.children.length ? s.children[s.children.length - 1] : s;
+      const tgt = nearestVisible(byId.get(tid), vis);
+      if (!tgt || !cur.has(src.id) || ancestors(tgt).includes(src) || ancestors(src).includes(tgt)) return;
+      const a = cur.get(src.id), b = cur.get(tgt.id), o = Math.min(a.o, b.o) * .9, col = lineColor(s);
+      const y0 = a.y + H.get(src.id), y1 = b.y + H.get(tgt.id), low = Math.max(y0, y1) + 60 + Math.abs(b.x - a.x) * 0.06;
+      out += `<path d="M${P(a.x, y0 + 2)} C${P(a.x, low)} ${P(b.x, low)} ${P(b.x, y1 + 6)}" fill="none" stroke="${col}" stroke-width="1.6" stroke-dasharray="2 4" opacity="${o}"><title>${esc(s.name)} feeds into ${esc(tid)}</title></path>`;
+      out += arrowHead(b.x, y1 + 3, -Math.PI / 2, col, o);
+    });
+  });
+  svg.innerHTML = out;
+}
+
+// ---- interaction ----------------------------------------------------------------------------
+const panel = document.getElementById('panel');
+function choose(n, toggleOnly) {
+  if (n.children.length) {
+    if (toggleOnly || (selected === n && expanded.has(n.id))) expanded.has(n.id) ? collapse(n) : expanded.add(n.id);
+    else expanded.add(n.id);
+  }
+  select(n);
+}
+function collapse(n) { expanded.delete(n.id); n.children.forEach(collapse); }
+function select(n, instant) {
+  selected = n; fullView = false; btnAll.setAttribute('aria-pressed', 'false');
+  ancestors(n).slice(0, -1).forEach(a => expanded.add(a.id));
+  renderTrail(); renderPanel(n);
+  history.replaceState(null, '', '#' + encodeURIComponent(n.id));
+  update(n, instant);
+}
+function renderTrail() {
+  const t = document.getElementById('trail');
+  const path = ancestors(selected || ROOT);
+  t.innerHTML = path.map((n, i) => (i ? '<span>›</span>' : '') +
+    `<button type="button" data-go="${esc(n.id)}" ${n === (selected || ROOT) ? 'aria-current="true"' : ''}>${esc(n.kind === 'root' ? 'Home' : (n.kind === 'exercise' ? n.id : n.name))}</button>`).join('');
+}
+const go = id => `<button class="go" type="button" data-go="${esc(id)}" style="--h:${byId.get(id).hue}">${esc(id)}</button>`;
+const list = items => items && items.length ? `<ul>${items.map(i => `<li>${esc(i)}</li>`).join('')}</ul>` : '';
+function childRows(n) {
+  return `<div class="rows">${n.children.map(c => `<div class="row"><button class="go" type="button" data-go="${esc(c.id)}" style="--h:${c.hue}">${esc(c.kind === 'exercise' ? c.id + ' · ' + c.title : c.name)}</button>${pill(c.status)}</div>`).join('')}</div>`;
+}
+function renderPanel(n) {
+  if (n === ROOT) { panel.classList.remove('shown'); return; }
+  let h = '';
+  const title = n.kind === 'exercise' ? n.title : n.name;
+  const kind = n.kind === 'exercise' ? `${esc(n.id)}${n.old_name ? ' · formerly ' + esc(n.old_name) : ''}` :
+    KIND[n.kind] + (n.scale ? ' · ' + esc(n.scale) : '') + (n.parent && n.kind === 'series' ? ' · ' + esc(n.parent.name) : '');
+  h += `<header style="--h:${n.hue}"><button class="close" type="button" aria-label="Close">×</button>` +
+    `<div class="kind">${kind}</div><h2>${esc(title)}</h2>${pill(n.status)} ${n.optional ? '<span class="badge">optional</span>' : ''}</header><div class="body">`;
+  if (n.summary) h += `<p class="muted">${esc(n.summary)}</p>`;
+  if (n.aim) h += `<h3>Aim</h3><p>${esc(n.aim)}</p>`;
+  if (n.description) h += `<h3>Description</h3><p>${esc(n.description)}</p>`;
+  if (n.kind === 'exercise') {
+    const prev = (n.follows || []).map(go).concat((n.alternative || []).map(id => go(id) + ' <span class="muted">(alternative path)</span>'));
+    if (prev.length) h += `<h3>Builds on</h3><p>${prev.join(', ')}</p>`;
+    if ((n.changes || []).length) h += `<h3>Changes from the previous exercise</h3>${list(n.changes)}`;
+    const nxt = followers.get(n.id) || [];
+    if (nxt.length) h += `<h3>Leads to</h3><p>${nxt.map(x => go(x.id)).join(', ')}</p>`;
+    const feeders = [...byId.values()].filter(s => (s.feeds_into || []).includes(n.id));
+    if (feeders.length) h += `<h3>Input from the series</h3><p>${feeders.map(s => `<button class="go" type="button" data-go="${esc(s.id)}" style="--h:${s.hue}">${esc(s.name)}</button>`).join(', ')}</p>`;
+    if ((n.compared || []).length) h += `<h3>Compared results</h3>${list(n.compared)}`;
+    if (n.submissions) h += `<h3>Submissions</h3><p>${n.submissions}</p>`;
+  }
+  if (n.kind === 'series' && (n.feeds_into || []).length) h += `<h3>Feeds into</h3><p>${n.feeds_into.map(go).join(', ')}</p>`;
+  if (n.children.length) h += `<h3>${n.kind === 'framework' ? 'CME series' : 'Exercises'}</h3>${childRows(n)}`;
+  if (n.next) h += `<h3>Next</h3><p>${esc(n.next.label)} → <button class="go" type="button" data-go="${esc(n.next.id)}" style="--h:${byId.get(n.next.id).hue}">${esc(byId.get(n.next.id).name)}</button></p>`;
+  if (n.note) h += `<h3>Note</h3><p class="note">${esc(n.note)}</p>`;
+  if ((n.links || []).length) h += `<h3>Links</h3><div class="links">${n.links.map(l => `<a href="${esc(l.url)}" target="_top">${esc(l.label)}</a>`).join('')}</div>`;
+  panel.innerHTML = h + '</div>';
+  panel.classList.add('shown');
+}
+document.addEventListener('click', e => {
+  const b = e.target.closest('[data-go]'); if (b) { e.preventDefault(); select(byId.get(b.dataset.go)); return; }
+  if (e.target.closest('.close')) { panel.classList.remove('shown'); update(selected, false); }
+});
+const btnAll = document.getElementById('btnAll');
+function toTop() { expanded = new Set(['ROOT']); fullView = false; selected = null; panel.classList.remove('shown');
+  btnAll.setAttribute('aria-pressed', 'false'); renderTrail(); history.replaceState(null, '', '#'); update(ROOT); }
+function back() { if (selected && selected.parent) select(selected.parent); else toTop(); }
+function full() {
+  fullView = !fullView; btnAll.setAttribute('aria-pressed', String(fullView));
+  if (fullView) { byId.forEach(n => { if (n.children.length) expanded.add(n.id); }); panel.classList.remove('shown'); }
+  update(selected || ROOT);
+}
+document.getElementById('btnTop').onclick = toTop;
+document.getElementById('btnBack').onclick = back;
+btnAll.onclick = full;
+document.getElementById('btnTheme').onclick = () => {
+  const dark = document.documentElement.dataset.theme ? document.documentElement.dataset.theme === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches;
+  document.documentElement.dataset.theme = dark ? 'light' : 'dark'; paint();
+};
+document.addEventListener('keydown', e => {
+  if (e.target.closest && e.target.closest('input,textarea')) return;
+  if (e.key === 'Escape') { panel.classList.remove('shown'); update(selected, false); }
+  if (e.key === 'Backspace') { e.preventDefault(); back(); }
+  if (e.key === 'f' || e.key === 'F') full();
+  if (e.key === '0') update(selected || ROOT);
+});
+
+// pan and zoom
+let drag = null;
+stage.addEventListener('pointerdown', e => { if (e.target.closest('.card')) return; drag = { x: e.clientX, y: e.clientY, tx: cam.tx, ty: cam.ty }; stage.classList.add('dragging'); stage.setPointerCapture(e.pointerId); });
+stage.addEventListener('pointermove', e => { if (!drag) return; if (anim) { cancelAnimationFrame(anim.raf); anim = null; }
+  cam.tx = drag.tx + e.clientX - drag.x; cam.ty = drag.ty + e.clientY - drag.y; paint(); });
+stage.addEventListener('pointerup', () => { drag = null; stage.classList.remove('dragging'); });
+function zoomAt(f, cx, cy) { const k = Math.min(2.5, Math.max(0.12, cam.k * f)); f = k / cam.k;
+  cam.tx = cx - (cx - cam.tx) * f; cam.ty = cy - (cy - cam.ty) * f; cam.k = k; paint(); }
+// in a page (iframe, not full screen): zoom with Ctrl + wheel, so that the wheel still scrolls the page
+const EMBEDDED = window.self !== window.top;
+function parentFullscreen() { try { return !!window.parent.document.fullscreenElement; } catch (err) { return false; } }
+if (EMBEDDED) document.documentElement.classList.add('embedded');
+stage.addEventListener('wheel', e => { if (EMBEDDED && !parentFullscreen() && !(e.ctrlKey || e.metaKey)) return; e.preventDefault(); const r = stage.getBoundingClientRect(); zoomAt(Math.exp(-e.deltaY * 0.0015), e.clientX - r.left, e.clientY - r.top); }, { passive: false });
+document.getElementById('zoomIn').onclick = () => zoomAt(1.2, stage.clientWidth / 2, stage.clientHeight / 2);
+document.getElementById('zoomOut').onclick = () => zoomAt(1 / 1.2, stage.clientWidth / 2, stage.clientHeight / 2);
+document.getElementById('zoomFit').onclick = () => update(selected || ROOT);
+window.addEventListener('resize', () => update(selected || ROOT, true));
+
+// legend and title
+document.getElementById('appTitle').textContent = ROOT.title;
+document.getElementById('appSub').textContent = ROOT.subtitle || '';
+const sw = (dash, w) => `<svg width="30" height="10"><path d="M1 5H22" stroke="var(--edge)" stroke-width="${w}" ${dash ? `stroke-dasharray="${dash}"` : ''}/><path d="M29 5 22 1.5v7z" fill="var(--edge)"/></svg>`;
+document.getElementById('legend').innerHTML = Object.keys(STATUS).map(pill).join('') +
+  `<span>${sw('', 2.2)}next exercise</span><span>${sw('6 4', 2.2)}alternative path</span><span>${sw('2 4', 1.6)}feeds into</span>` +
+  '<span><span class="badge">optional</span></span>' +
+  `<span class="muted">Click a box to open it · drag to pan · ${EMBEDDED ? 'Ctrl + wheel' : 'wheel'} to zoom</span>`;
+
+// start
+const start = byId.get(decodeURIComponent(location.hash.slice(1)));
+if (start) select(start, true); else { renderTrail(); update(ROOT, true); }
+})();
+</script>
+</body>
+</html>

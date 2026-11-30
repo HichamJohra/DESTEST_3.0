@@ -56,8 +56,10 @@ from .metadata_check import (
 from .specs import (
     SpecError,
     cme_spec_path,
+    cme_structure_path,
     list_cme_specs,
     load_cme_spec_file,
+    load_cme_structure,
     load_locations,
     load_result_metadata_layout,
     locations_path,
@@ -235,6 +237,9 @@ def _cmd_specs(args: argparse.Namespace) -> int:
     print(f"ResultMetadata layout: {result_metadata_layout_path()}  OK")
     places = load_locations()
     print(f"Locations: {locations_path()}  OK  ({len(places.cities)} cities)")
+    structure = load_cme_structure()
+    n_ex = sum(len(s.exercises) for f in structure.frameworks for s in f.series)
+    print(f"CME structure: {cme_structure_path()}  OK  ({n_ex} exercises)")
     ok = True
     for name in list_cme_specs():
         _, series, number = name.split("_")

@@ -627,3 +627,83 @@ class CmeSpec(_Strict):
     def folder_name(self) -> str:
         """E.g. `CME_DHN_1`."""
         return f"CME_{self.cme.series}_{self.cme.exercise_number}"
+
+
+# =============================================================================
+# cme_structure.yaml: the map of the test procedures and their CME series
+# =============================================================================
+
+StructureStatus = Literal["results", "defined", "draft", "planned", "placeholder", "external"]
+Hue = Annotated[int, Field(ge=0, le=360)]
+
+
+class StructureLink(_Strict):
+    """A link shown in the detail panel of the structure explorer."""
+
+    label: str = Field(min_length=1)
+    url: str = Field(min_length=1)
+
+
+class LineageLink(_Strict):
+    """Arrow from a test procedure to the next one (e.g. BESTEST -> DESTEST)."""
+
+    id: str
+    label: str = ""
+
+
+class StructureExercise(_Strict):
+    """One common modelling exercise of a series."""
+
+    id: str = Field(min_length=1)
+    title: str = Field(min_length=1)
+    status: StructureStatus
+    old_name: str = ""
+    optional: bool = False
+    submissions: int | None = Field(default=None, ge=0)
+    follows: list[str] = Field(default_factory=list)
+    alternative: list[str] = Field(default_factory=list)
+    changes: list[str] = Field(default_factory=list)
+    aim: str = ""
+    description: str = ""
+    compared: list[str] = Field(default_factory=list)
+    note: str = ""
+    links: list[StructureLink] = Field(default_factory=list)
+
+
+class StructureSeries(_Strict):
+    """A series of exercises that build on each other (e.g. district heating network)."""
+
+    id: str = Field(min_length=1)
+    name: str = Field(min_length=1)
+    status: StructureStatus
+    hue: Hue | None = None
+    description: str = ""
+    feeds_into: list[str] = Field(default_factory=list)
+    note: str = ""
+    links: list[StructureLink] = Field(default_factory=list)
+    exercises: list[StructureExercise] = Field(default_factory=list)
+
+
+class StructureFramework(_Strict):
+    """A test procedure at one scale (BESTEST, DESTEST, ...), with its CME series."""
+
+    id: str = Field(min_length=1)
+    name: str = Field(min_length=1)
+    scale: str = ""
+    status: StructureStatus
+    hue: Hue
+    summary: str = ""
+    description: str = ""
+    next: LineageLink | None = None
+    note: str = ""
+    links: list[StructureLink] = Field(default_factory=list)
+    series: list[StructureSeries] = Field(default_factory=list)
+
+
+class CmeStructure(_Strict):
+    """`cme_structure.yaml`: test procedures -> CME series -> exercises, and their links."""
+
+    title: str = Field(min_length=1)
+    subtitle: str = ""
+    description: str = ""
+    frameworks: list[StructureFramework] = Field(min_length=1)

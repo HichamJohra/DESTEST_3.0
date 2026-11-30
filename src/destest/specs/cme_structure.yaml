@@ -1,0 +1,317 @@
+# =============================================================================
+# Map of the simulation test procedures and their common modelling exercises (CMEs):
+# the "Exploring the DESTEST structure" graph on the home page of the web app, and
+# docs/cme-explorer.html (written by scripts/make_structure_doc.py).
+#
+# Checked on load (destest.specs.load_cme_structure): unknown keys, a duplicated id or a
+# link to an unknown id are errors. After editing, run the tests and
+#     uv run python scripts/make_structure_doc.py
+#
+# Structure (4 levels):  title -> frameworks (test procedures) -> series -> exercises
+#
+# status (frameworks, series and exercises):
+#   results      described, results available (dashboards in the web app)
+#   defined      described, open for submissions
+#   draft        description being written
+#   planned      announced, not yet described
+#   placeholder  idea / suggestion, to be discussed
+#   external     outside DESTEST (shown for context)
+#
+# hue (0-360): colour of a framework or series; its exercises inherit it, in shades from
+# light (first exercise) to dark (last). A series without hue takes its framework's.
+#
+# Links between items:
+#   frameworks: next: {id, label}          lineage arrow to the next framework
+#   series:     feeds_into: [exercise id]  the series provides input to that exercise
+#   exercises:  follows: [id, ...]         previous exercise(s) in the same series
+#               alternative: [id, ...]     dashed path (e.g. skipping an optional exercise)
+#               changes: [...]             what changes from the previous exercise
+#   links: [{label, url}]                  extra links in the detail panel. Exercises with
+#                                          a CME spec file get their web-app links added.
+#
+# Sources: DESTEST case report (IBPSA Project 1, WP3, draft 16 Oct 2026), the CME spec
+# files (cme/), the DC-TEST call to participants. Items marked "placeholder" are
+# suggestions to be discussed.
+# =============================================================================
+
+title: From building to building stock
+subtitle: Simulation test procedures and their common modelling exercises (CMEs)
+description: >-
+  Each test procedure is a set of CME series. Within a series, the exercises build on each
+  other, from simple to complex: participants model the same well-defined case with their
+  own tools, then compare and discuss the results. DESTEST extends the BESTEST idea from the
+  building to the district; DC-TEST extends DESTEST to the city and the building stock.
+
+frameworks:
+
+  # ---------------------------------------------------------------------------
+  - id: BESTEST
+    name: BESTEST
+    scale: Building
+    hue: 280
+    status: external
+    summary: Building Energy Simulation Test (ANSI/ASHRAE Standard 140)
+    description: >-
+      Established procedure to test and diagnose building energy simulation programs with
+      a series of standard test cases. DESTEST is inspired by its principles, and DESTEST
+      participants are recommended to validate their building models with BESTEST (or the
+      methods of ISO 52017-1) first.
+    next: {id: DESTEST, label: inspired}
+
+  # ---------------------------------------------------------------------------
+  - id: DESTEST
+    name: DESTEST
+    scale: District
+    hue: 212
+    status: results
+    summary: District Energy Simulation Test (started in IBPSA Project 1)
+    description: >-
+      Common modelling exercises for district energy systems: buildings and clusters of
+      buildings, thermal and electrical networks, first separately, then together. The
+      results are compared with a reference built from all submissions and the lessons are
+      gathered into guidelines for good modelling practice.
+    next: {id: CITY, label: extended by DC-TEST}
+    series:
+
+      - id: DHN
+        hue: 4               # red
+        name: District heating network
+        status: results
+        description: >-
+          The district heating distribution network only (16 single-family dwellings in two
+          streets, radial network, nodes a to i). Buildings are deterministic heat-demand
+          profiles and the plant an ideal source. Exercises to be done in order, from the
+          first to the last.
+        exercises:
+          - id: CME_DHN_1
+            old_name: Network_0 (CE 0)
+            title: Steady-state simulation
+            status: results
+            submissions: 7
+            aim: Check the fundamental correctness of pressure drop and heat losses.
+            description: >-
+              All boundary conditions are constant (supply temperature 70 °C, heat load of
+              each building); the network is simulated until steady state.
+            compared: [Mass flow, Pressure drops, Supply and return temperatures along the network, Heat loss, Heat supplied, Physics checks]
+          - id: CME_DHN_2
+            old_name: Network_1 (CE 1)
+            title: Dynamic simulation
+            status: results
+            submissions: 1
+            follows: [CME_DHN_1]
+            changes: [Building heat demand profiles are time-dependent, Substation valves control the mass flow (30 K over the heat exchanger)]
+            aim: Check the dynamic heat losses, temperature and pressure distribution.
+            description: >-
+              The network of CME_DHN_1 over one week, with a time-dependent heat load per
+              building and constant pipe boundary temperature (ground not modelled).
+            compared:
+              - "9 time series every 900 s: temperatures, mass flow, heat delivered, heat losses, pressure drops"
+              - MBE and CVRMSE against the reference
+              - Physics checks
+          - id: CME_DHN_3
+            old_name: Network_2_GRD (CE 2)
+            title: Ground modelling
+            status: draft
+            optional: true
+            follows: [CME_DHN_2]
+            changes: [Ground surrounding the pipes is modelled, Outdoor weather conditions act on the ground]
+            aim: Check the influence of ground modelling.
+            description: >-
+              Optional variation of the dynamic case, for tools that can model the ground
+              around the pipes and the weather impact. Others go straight to CME_DHN_4.
+          - id: CME_DHN_4
+            old_name: Network_3_LowTemp (CE 3)
+            title: Low-temperature network
+            status: draft
+            follows: [CME_DHN_3]
+            alternative: [CME_DHN_2]
+            changes: [Lower supply temperature, Lower and more diverse building load profiles, Deterministic pipe temperature boundary conditions (time series)]
+            aim: Check the influence of the supply temperature in the network.
+          - id: CME_DHN_5
+            old_name: (CE 4 in the report table)
+            title: Dynamic supply temperature?
+            status: placeholder
+            follows: [CME_DHN_4]
+            note: Listed with a question mark in the case report.
+
+      - id: SFD
+        hue: 135               # green
+        name: Single-family dwelling
+        status: defined
+        description: >-
+          One single-family dwelling (the building type of the district), without the
+          energy grid: heat demand and indoor temperatures.
+        feeds_into: [CME_DES_1]
+        exercises:
+          - id: CME_SFD_1
+            old_name: SFD_1_1980s_ISO (CE 1)
+            title: Base case (1980s, ISO occupancy)
+            status: defined
+            aim: Check the dynamics of heat demand and indoor temperature.
+            compared: [Indoor temperatures, Heating loads]
+          - id: CME_SFD_2
+            old_name: CE 2
+            title: 2000s envelope
+            status: defined
+            follows: [CME_SFD_1]
+            changes: [Building envelope insulation class (2000s)]
+            aim: Check the influence of the envelope insulation class.
+          - id: CME_SFD_3
+            old_name: CE 3
+            title: 2010s envelope
+            status: defined
+            follows: [CME_SFD_2]
+            changes: [Building envelope insulation class (2010s)]
+            aim: Check the influence of the envelope insulation class.
+          - id: CME_SFD_4
+            old_name: CE 4
+            title: Diverse occupancy
+            status: defined
+            follows: [CME_SFD_3]
+            changes: [Occupancy schedule (one deterministic schedule per dwelling)]
+            aim: Check the influence of the occupancy schedule; the 16 dwellings are aggregated.
+            note: >-
+              The summary table of the case report does not match its text (e.g. CE 2 =
+              1980s with StRoBe profiles); the text is followed here. To be checked.
+          - id: CME_SFD_5
+            title: To be defined
+            status: placeholder
+            follows: [CME_SFD_4]
+
+      - id: "OFF"           # quoted: bare OFF is a YAML boolean
+        hue: 265               # violet
+        name: Office building
+        status: planned
+        description: A series on an office building alone (mentioned in the case report).
+        exercises:
+          - {id: CME_OFF_1, title: To be defined, status: placeholder}
+
+      - id: BCL
+        hue: 185               # cyan
+        name: Cluster of buildings (no network)
+        status: placeholder
+        description: >-
+          Several buildings simulated together without an energy network: diversity of
+          loads, aggregation, shading between buildings.
+        feeds_into: [CME_DES_1]
+        exercises:
+          - {id: CME_BCL_1, title: To be defined, status: placeholder}
+
+      - id: DCN
+        hue: 215               # blue
+        name: District cooling network
+        status: placeholder
+        description: The district cooling counterpart of the DHN series.
+        feeds_into: [CME_DES_2]
+        exercises:
+          - {id: CME_DCN_1, title: "Steady-state simulation?", status: placeholder}
+          - {id: CME_DCN_2, title: "Dynamic simulation?", status: placeholder, follows: [CME_DCN_1]}
+
+      - id: LVG
+        hue: 48               # yellow
+        name: Low-voltage distribution grid
+        status: placeholder
+        description: >-
+          Electrical distribution grid of the district: load flow, voltages, losses, with
+          heat pumps, PV and electric vehicles.
+        feeds_into: [CME_DES_2]
+        exercises:
+          - {id: CME_LVG_1, title: "Load flow of the district grid?", status: placeholder}
+
+      - id: DES
+        hue: 320               # magenta
+        name: Building clusters and energy networks combined
+        status: planned
+        description: >-
+          Clusters of buildings connected to the networks: the coupling between explicit
+          dynamic building models and dynamic network models (the plant is not considered).
+        exercises:
+          - id: CME_DES_1
+            title: Buildings + district heating network
+            status: planned
+            aim: Couple the dwellings of the SFD series with the network of the DHN series.
+          - id: CME_DES_2
+            title: Multi-energy district (heat, cold, electricity)?
+            status: placeholder
+            follows: [CME_DES_1]
+
+  # ---------------------------------------------------------------------------
+  - id: CITY
+    name: City-scale TEST
+    scale: City
+    hue: 168
+    status: placeholder
+    summary: Part of DC-TEST (under development)
+    description: >-
+      Extends DESTEST from the district (dozens of buildings) to the city scale. Open to
+      physics-based, grey-box and data-driven approaches.
+    next: {id: STOCK, label: and}
+    series:
+      - id: CGE
+        hue: 150               # green
+        name: City model generation
+        status: placeholder
+        description: From GIS and 3D city data to a simulation-ready city model.
+        exercises:
+          - {id: CME_CGE_1, title: "Geometry and data preprocessing?", status: placeholder}
+      - id: CED
+        hue: 172               # teal
+        name: City-scale energy demand
+        status: placeholder
+        description: Heating, cooling and electricity demand of all buildings of a city.
+        exercises:
+          - {id: CME_CED_1, title: "Annual demand of a city quarter?", status: placeholder}
+          - {id: CME_CED_2, title: "Hourly demand profiles?", status: placeholder, follows: [CME_CED_1]}
+      - id: CES
+        hue: 195               # cyan
+        name: City-scale energy systems
+        status: placeholder
+        description: Networks and supply systems at city scale.
+        exercises:
+          - {id: CME_CES_1, title: To be defined, status: placeholder}
+
+  # ---------------------------------------------------------------------------
+  - id: STOCK
+    name: Building stock-scale TEST
+    scale: Building stock
+    hue: 32
+    status: placeholder
+    summary: Part of DC-TEST (under development)
+    description: >-
+      Building stock models (regional or national): from raw data to archetypes, stock
+      simulation and scenarios. Open to physics-based, grey-box and data-driven approaches.
+    series:
+      - id: BSW
+        hue: 26               # orange
+        name: Building stock modelling workflow
+        status: placeholder
+        description: The main steps of a stock model, each as an exercise.
+        exercises:
+          - id: CME_BSW_1
+            title: Raw data preprocessing
+            status: placeholder
+            aim: Clean, harmonise and complete building registers, EPC and GIS data.
+          - id: CME_BSW_2
+            title: Archetype clustering
+            status: placeholder
+            follows: [CME_BSW_1]
+            aim: Define archetypes / cluster the stock.
+          - id: CME_BSW_3
+            title: Stock energy simulation
+            status: placeholder
+            follows: [CME_BSW_2]
+          - id: CME_BSW_4
+            title: Calibration against measured consumption
+            status: placeholder
+            follows: [CME_BSW_3]
+          - id: CME_BSW_5
+            title: Renovation and decarbonisation scenarios
+            status: placeholder
+            follows: [CME_BSW_4]
+      - id: BDD
+        hue: 50               # amber
+        name: Data-driven and grey-box stock models
+        status: placeholder
+        description: The same cases with data-driven or grey-box approaches.
+        exercises:
+          - {id: CME_BDD_1, title: To be defined, status: placeholder}
