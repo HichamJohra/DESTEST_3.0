@@ -17,6 +17,7 @@ from pathlib import Path
 
 from ..analysis import Dashboard, build_dashboard
 from ..data_check.validate import DATA_TYPE
+from ..explorer import explorer_html
 from ..results import Submission, load_submission
 from ..specs import list_cme_specs, load_cme_spec
 from ..specs.schema import CmeSpec
@@ -108,3 +109,15 @@ def dashboard(name: str, kind: str, ids: list[str] | None = None) -> Dashboard:
     data = get_cme(name)
     focus = data.by_id(ids) if kind != "overview" else None
     return build_dashboard(data.spec, data.submissions, kind, focus)
+
+
+#: Address of the DESTEST structure explorer page (served by app.py, shown on the home page).
+EXPLORER_URL = "/cme-explorer"
+
+
+def explorer_page() -> str:
+    """The DESTEST structure explorer (HTML page), with links to the dashboards of the CMEs
+    of this app and their current number of valid submissions."""
+    names = cme_names()
+    counts = {n: len(get_cme(n).submissions) for n in names}
+    return explorer_html(app_cmes=set(names), submissions=counts)

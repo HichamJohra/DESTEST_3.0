@@ -20,9 +20,11 @@ DESTEST_3.0/
 │       │   ├── result_metadata.yaml     sections of a ResultMetadata file, shared by all CMEs
 │       │   ├── locations.yaml           coordinates of cities, for the map of contributions
 │       │   ├── cme/CME_DHN_1.yaml       content rules, one file per CME
+│       │   ├── cme_structure.yaml       test procedures, CME series and exercises (explorer)
 │       │   ├── schema.py                the allowed layout of those files (pydantic)
 │       │   ├── expressions.py           the safe mini-language of the consistency rules
 │       │   └── __init__.py              load_naming_convention(), load_cme_spec()
+│       ├── explorer/         DESTEST structure explorer: template.html + cme_structure.yaml
 │       ├── webapp/           the web app (Dash): pages render the dashboards of the specs
 │       │   ├── app.py          Dash app, navigation; `server` for gunicorn
 │       │   ├── data.py         CMEs, submissions, dashboards (cached)
@@ -67,6 +69,8 @@ DESTEST_3.0/
 │           └── report.py       text report and CSV export
 ├── scripts/                  ready-to-run tasks (click Run in PyCharm)
 │   ├── check_results.py      full check of "Result data" (one click in PyCharm)
+│   ├── make_metrics_doc.py   write docs/comparison-metrics.md
+│   ├── make_structure_doc.py write docs/cme-explorer.html (structure explorer)
 │   └── new_submission.py     create a new, correctly named file pair (fill in the values first)
 ├── tests/                    automatic tests
 │   ├── test_analysis.py
@@ -92,6 +96,7 @@ DESTEST_3.0/
 | A task others should run from the terminal | a sub-command in `src/destest/cli.py` |
 | A rule a file must follow (name, columns, ranges, metadata keys) | the YAML files in `src/destest/specs/` |
 | A new common modelling exercise | copy `specs/cme/CME_DHN_1.yaml` to `CME_<Series>_<Number>.yaml` and edit it |
+| A new CME series, exercise or test procedure on the structure map | `specs/cme_structure.yaml`, then `scripts/make_structure_doc.py` |
 | A check that a function works | a `tests/test_<topic>.py` file |
 | A third-party package the code needs | `uv add <package>` (updates `pyproject.toml` and `uv.lock`) |
 

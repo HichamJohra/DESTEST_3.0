@@ -161,6 +161,23 @@ def test_home_starts_with_the_introduction_and_about_ends_with_the_contact(app: 
     assert "hicham.johra@sintef.no" in str(contact)
 
 
+@needs_results
+def test_structure_explorer_on_the_home_page(app: Any) -> None:
+    from destest.webapp.pages import home
+
+    page = str(home.layout())
+    # section above the exercises and contributions, the explorer in an iframe
+    explore = page.index("Exploring the DESTEST structure")
+    assert page.index("This web app") < explore < page.index("Exercises and contributions")
+    assert "cme-explorer" in page
+    assert "Full screen" in page
+    response = app.server.test_client().get(data.EXPLORER_URL)
+    assert response.status_code == 200
+    html = response.get_data(as_text=True)
+    assert "/overview?cme=CME_DHN_1" in html  # links to the dashboards of this app
+    assert '"submissions": 7' in html  # live count of valid submissions
+
+
 def test_home_switch_options(app: Any) -> None:
     from destest.webapp.pages import home
 

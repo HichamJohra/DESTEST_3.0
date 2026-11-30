@@ -15,6 +15,9 @@ from typing import Any
 
 import dash
 from dash import Dash, dcc, html
+from flask import Response
+
+from destest.webapp.data import EXPLORER_URL, explorer_page  # absolute: may run as a script
 
 #: Page modules, imported after the app exists (they call dash.register_page).
 PAGES = ("home", "overview", "detail", "comparison", "contribute", "about")
@@ -67,6 +70,11 @@ def create_app() -> Dash:
         title="DESTEST 3.0",
         suppress_callback_exceptions=True,
     )
+
+    @app.server.route(EXPLORER_URL)  # the structure explorer (shown on the home page)
+    def _cme_explorer() -> Response:
+        return Response(explorer_page(), mimetype="text/html")
+
     for page in PAGES:
         # Absolute name, not __package__: that is None when this file is run as a script.
         importlib.import_module(f"destest.webapp.pages.{page}")
