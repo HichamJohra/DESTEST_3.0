@@ -247,6 +247,9 @@ def test_results_table_marks_large_deviations(subs: list[Submission]) -> None:
     assert table.classes[1][3:5] == ["warn", "bad"]  # limit cells in the highlight colours
     assert "bad" in table.classes[1][5:]  # SIM VICUS and TRNSYS 2021 are > 20 % off
     assert table.classes[0][2] == "ref score"  # closeness row: shaded under "Target"
+    assert table.filter_columns == [0]  # filter on the compared items, no sorting
+    assert not table.sortable
+    assert table.role(0) == "pin"  # the grade row stays when filtering
     checks = VISUALS["results_table"].builder(ctx, items=["substation_temperature_difference"])
     assert isinstance(checks, Table)
     assert checks.rows[1][2:5] == ["30 (target)", "±0.1 K", "±0.5 K"]
@@ -298,6 +301,7 @@ def test_results_table_puts_zero_weight_items_last(subs: list[Submission]) -> No
     sep = next(i for i, x in enumerate(labels) if x.startswith("Not counted in the grade"))
     assert sep == 1 + 13  # closeness row + the 13 counted items
     assert all(r[1] == "0" for r in table.rows[sep + 1 :])  # then the 12 temperatures
+    assert table.role(sep) == "group"  # hidden by the filters when none of its rows is shown
     assert len(table.rows) == sep + 1 + 12
     assert all(len(r) == len(table.headers) for r in table.rows)
     plain = VISUALS["results_table"].builder(ctx, zero_weight_last=False)
@@ -375,6 +379,7 @@ def test_submission_table_has_dates_issues_and_closeness(subs: list[Submission])
     ]
     # a filter in every header but the closeness grade (sorted instead)
     assert table.filter_columns == [0, 1, 2, 3, 5, 6]
+    assert table.sortable
     plain = VISUALS["data_check_table"].builder(build_context(SPEC, subs), filters=False)
     assert isinstance(plain, Table)
     assert plain.filter_columns is None

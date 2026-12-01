@@ -112,10 +112,11 @@ def render_table(t: Table) -> html.Div:
                 style["background"] = t.color(i, j)
             name = (cls[j] if j < len(cls) else "") or None
             cells.append(html.Td(_cell(text), className=name, style=style))
-        rows.append(html.Tr(cells))
-    filterable = "filterable" if t.filter_columns is not None else ""
+        role = {"group": "tf-group", "pin": "tf-pin"}.get(t.role(i))  # for the filters
+        rows.append(html.Tr(cells, className=role))
+    extra = ["filterable" if t.filter_columns is not None else "", "sortable" if t.sortable else ""]
     table_class = " ".join(
-        c for c in ("data-table", "full-width" if t.full_width else "", t.style, filterable) if c
+        c for c in ("data-table", "full-width" if t.full_width else "", t.style, *extra) if c
     )
     table = html.Div(
         html.Table([html.Thead(head), html.Tbody(rows)], className=table_class),

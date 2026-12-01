@@ -61,6 +61,11 @@ CVRMSE, 1 for r, ...).
 
 **Visuals** (`src/destest/analysis/visuals.py`):
 
+Every table has a filter button in the header of its first column ("Contains..." search and
+the list of values); the Contributions table has one in each column but the grade and sorts
+by any column. The grade row of the results table always stays; a family heading is hidden
+when none of its rows is shown.
+
 `section` (optional) puts a panel under a section heading, shown once above the first panel
 of the section; a section without panels does not appear. The Overview and Comparison
 dashboards use: *Aggregated data analysis* (bars and deviation table of the data

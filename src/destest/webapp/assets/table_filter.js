@@ -5,7 +5,10 @@
  * - A funnel button in each header marked data-filter="on" opens a filter box: a
  *   "Contains..." search and the list of values of the column (tick the ones to keep).
  *   Multi-line cells (e.g. errors) count each line as a value.
- * - A click on a header sorts the rows: ascending, descending, back to the original order.
+ * - Tables with the class "sortable": a click on a header sorts the rows (ascending,
+ *   descending, back to the original order).
+ * - Rows with the class "tf-pin" are always shown (e.g. the grade row); rows with the
+ *   class "tf-group" are headings, hidden when none of the rows below them is shown.
  * - The rows shown are counted under the table when a filter is active.
  */
 (function () {
@@ -20,8 +23,10 @@
     const lines = td.innerText.split('\n').map(s => s.trim()).filter(Boolean);
     return lines.length ? lines : [EMPTY];
   };
-  const bodyRows = table => Array.from(table.tBodies[0] ? table.tBodies[0].rows : [])
-    .filter(r => !r.querySelector('td.group'));
+  const allRows = table => Array.from(table.tBodies[0] ? table.tBodies[0].rows : []);
+  const isGroup = r => r.classList.contains('tf-group') || !!r.querySelector('td.group');
+  // the rows that are filtered and sorted (not the headings nor the pinned rows)
+  const bodyRows = table => allRows(table).filter(r => !isGroup(r) && !r.classList.contains('tf-pin'));
 
   // Idempotent: Dash may re-use a table and change its rows or headers (e.g. another CME):
   // missing buttons are added again, and new rows reset the filters and the sort.
@@ -33,11 +38,13 @@
     if (table._sig !== sig) {
       table._sig = sig;
       table._filters = {};                     // column -> {text, values: Set | null}
-      rows.forEach((r, i) => { r.dataset.order = i; r.style.display = ''; });  // current order
+      allRows(table).forEach(r => { r.style.display = ''; });
+      rows.forEach((r, i) => { r.dataset.order = i; });  // the original order
       Array.from(table.tHead.rows[0].cells).forEach(h => { delete h.dataset.sort; });
     }
+    const sortable = table.classList.contains('sortable');
     Array.from(table.tHead.rows[0].cells).forEach((th, col) => {
-      if (!th.classList.contains('tf-sortable')) {
+      if (sortable && !th.classList.contains('tf-sortable')) {
         th.classList.add('tf-sortable');
         th.addEventListener('click', e => { if (!e.target.closest('.tf-btn')) sortBy(table, col, th); });
       }
@@ -94,6 +101,14 @@
       r.style.display = ok ? '' : 'none';
       if (ok) shown += 1;
     });
+    // a heading row is shown when at least one row below it (until the next heading) is
+    let heading = null, any = false;
+    const close = () => { if (heading) heading.style.display = any ? '' : 'none'; };
+    allRows(table).forEach(r => {
+      if (isGroup(r)) { close(); heading = r; any = false; }
+      else if (!r.classList.contains('tf-pin') && r.style.display !== 'none') any = true;
+    });
+    close();
     const active = Object.keys(table._filters).filter(c => table._filters[c].text || table._filters[c].values);
     Array.from(table.tHead.rows[0].cells).forEach((th, col) => {
       const b = th.querySelector('.tf-btn');

@@ -264,6 +264,7 @@ ol li { margin-bottom: 8px; }
 .explorer-frame:fullscreen { border: 0; border-radius: 0; height: 100%; }
 /* table filters and sorting (table_filter.js) */
 table.filterable th.tf-sortable { cursor: pointer; white-space: nowrap; }
+table.filterable th[data-filter="on"] { white-space: nowrap; }
 table.filterable th[data-sort="asc"]::after { content: " \25B2"; font-size: .7em; color: var(--accent-2); }
 table.filterable th[data-sort="desc"]::after { content: " \25BC"; font-size: .7em; color: var(--accent-2); }
 .tf-btn { margin-left: 6px; padding: 2px 4px; border: 1px solid transparent; border-radius: 4px;

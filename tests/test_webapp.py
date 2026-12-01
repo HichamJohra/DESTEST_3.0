@@ -211,3 +211,5 @@ def test_render_table() -> None:
     filtered = str(render_table(Table(["a", "b"], [["x", "y"]], filter_columns=[0])))
     assert "filterable" in filtered  # table_filter.js adds the buttons in the browser
     assert filtered.count("data-filter") == 1  # first column only
+    roles = Table(["a"], [["g"], ["x"]], filter_columns=[0], row_roles=["group", ""])
+    assert "tf-group" in str(render_table(roles))  # heading row, hidden with its rows
