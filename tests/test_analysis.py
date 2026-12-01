@@ -250,6 +250,8 @@ def test_results_table_marks_large_deviations(subs: list[Submission]) -> None:
     assert table.filter_columns == [0]  # filter on the compared items, no sorting
     assert not table.sortable
     assert table.role(0) == "pin"  # the grade row stays when filtering
+    n = len(table.headers)
+    assert table.column_filter == list(range(5, n))  # the submission columns can be hidden
     checks = VISUALS["results_table"].builder(ctx, items=["substation_temperature_difference"])
     assert isinstance(checks, Table)
     assert checks.rows[1][2:5] == ["30 (target)", "±0.1 K", "±0.5 K"]
@@ -380,9 +382,11 @@ def test_submission_table_has_dates_issues_and_closeness(subs: list[Submission])
     # a filter in every header but the closeness grade (sorted instead)
     assert table.filter_columns == [0, 1, 2, 3, 5, 6]
     assert table.sortable
+    assert table.column_filter == [1, 2, 3, 4, 5, 6]  # columns button: all but the first
     plain = VISUALS["data_check_table"].builder(build_context(SPEC, subs), filters=False)
     assert isinstance(plain, Table)
     assert plain.filter_columns is None
+    assert plain.column_filter is None
     laluce = next(r for r in table.rows if "Laluce" in r[0])
     assert laluce[1] == "2022-01-01 12:00"
     assert "(rank" in laluce[4]

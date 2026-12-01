@@ -64,7 +64,8 @@ CVRMSE, 1 for r, ...).
 Every table has a filter button in the header of its first column ("Contains..." search and
 the list of values); the Contributions table has one in each column but the grade and sorts
 by any column. The grade row of the results table always stays; a family heading is hidden
-when none of its rows is shown.
+when none of its rows is shown. A columns button next to it hides or shows the submission
+columns (same box: "Contains..." search and the list of submissions).
 
 `section` (optional) puts a panel under a section heading, shown once above the first panel
 of the section; a section without panels does not appear. The Overview and Comparison

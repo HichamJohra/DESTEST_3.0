@@ -213,3 +213,6 @@ def test_render_table() -> None:
     assert filtered.count("data-filter") == 1  # first column only
     roles = Table(["a"], [["g"], ["x"]], filter_columns=[0], row_roles=["group", ""])
     assert "tf-group" in str(render_table(roles))  # heading row, hidden with its rows
+    columns = str(render_table(Table(["a", "s1", "s2"], [["x", "1", "2"]], column_filter=[1, 2])))
+    assert "filterable" in columns
+    assert columns.count("data-colfilter") == 2

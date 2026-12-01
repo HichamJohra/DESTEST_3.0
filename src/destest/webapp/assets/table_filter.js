@@ -9,11 +9,15 @@
  *   descending, back to the original order).
  * - Rows with the class "tf-pin" are always shown (e.g. the grade row); rows with the
  *   class "tf-group" are headings, hidden when none of the rows below them is shown.
- * - The rows shown are counted under the table when a filter is active.
+ * - Headers marked data-colfilter="on" (e.g. one column per submission) can be hidden: a
+ *   columns button in the first header opens the same box with the column names.
+ * - The rows and columns shown are counted under the table when a filter is active.
  */
 (function () {
   'use strict';
 
+  const COLUMNS = '<svg viewBox="0 0 16 16" width="13" height="12" aria-hidden="true">' +
+    '<path d="M2 3h3v10H2zM6.5 3h3v10h-3zM11 3h3v10h-3z" fill="currentColor"/></svg>';
   const FUNNEL = '<svg viewBox="0 0 16 16" width="12" height="12" aria-hidden="true">' +
     '<path d="M2 3h12l-4.6 5.4V13l-2.8 1.3V8.4z" fill="currentColor"/></svg>';
   const EMPTY = '(empty)';
@@ -57,6 +61,16 @@
       btn.addEventListener('click', e => { e.stopPropagation(); toggleBox(table, col, btn); });
       th.appendChild(btn);
     });
+    const first = table.tHead.rows[0].cells[0];
+    if (colHeads(table).length && first && !first.querySelector('.tf-colbtn')) {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'tf-btn tf-colbtn';
+      btn.title = 'Choose the columns shown';
+      btn.innerHTML = COLUMNS;
+      btn.addEventListener('click', e => { e.stopPropagation(); toggleBox(table, 'cols', btn); });
+      first.appendChild(btn);
+    }
     if (!table._note || !table._note.isConnected) {
       const note = document.createElement('p');
       note.className = 'tf-count';
@@ -87,11 +101,26 @@
   }
 
   // ---- filtering ----------------------------------------------------------------------
+  const headText = th => th.innerText.trim();
+  const colHeads = table => Array.from(table.tHead.rows[0].cells).filter(th => th.dataset.colfilter === 'on');
+  const colKept = (f, name) => (!f.text || name.toLowerCase().includes(f.text.toLowerCase())) && (!f.values || f.values.has(name));
+
+  function applyColumns(table) {
+    const f = table._filters.cols;
+    const heads = Array.from(table.tHead.rows[0].cells);
+    const hidden = new Set();
+    heads.forEach((th, i) => { if (f && th.dataset.colfilter === 'on' && !colKept(f, headText(th))) hidden.add(i); });
+    [table.tHead.rows[0], ...allRows(table)].forEach(r => Array.from(r.cells).forEach((c, i) => {
+      c.style.display = hidden.has(i) ? 'none' : '';
+    }));
+    return [colHeads(table).length - hidden.size, colHeads(table).length];
+  }
+
   function apply(table) {
     const rows = bodyRows(table);
     let shown = 0;
     rows.forEach(r => {
-      const ok = Object.entries(table._filters).every(([col, f]) => {
+      const ok = Object.entries(table._filters).filter(([col]) => col !== 'cols').every(([col, f]) => {
         const td = r.cells[col];
         if (!td) return true;
         const lines = linesOf(td);
@@ -109,12 +138,18 @@
       else if (!r.classList.contains('tf-pin') && r.style.display !== 'none') any = true;
     });
     close();
+    const [nCols, allCols] = applyColumns(table);
     const active = Object.keys(table._filters).filter(c => table._filters[c].text || table._filters[c].values);
     Array.from(table.tHead.rows[0].cells).forEach((th, col) => {
-      const b = th.querySelector('.tf-btn');
+      const b = th.querySelector('.tf-btn:not(.tf-colbtn)');
       if (b) b.classList.toggle('active', active.includes(String(col)));
     });
-    table._note.textContent = active.length ? `${shown} of ${rows.length} rows shown` : '';
+    const colBtn = table.tHead.querySelector('.tf-colbtn');
+    if (colBtn) colBtn.classList.toggle('active', active.includes('cols'));
+    const parts = [];
+    if (active.some(c => c !== 'cols')) parts.push(`${shown} of ${rows.length} rows`);
+    if (active.includes('cols')) parts.push(`${nCols} of ${allCols} columns`);
+    table._note.textContent = parts.length ? parts.join(', ') + ' shown' : '';
     if (active.length) {
       const reset = document.createElement('button');
       reset.type = 'button'; reset.className = 'tf-reset'; reset.textContent = 'Clear all filters';
@@ -131,8 +166,13 @@
     if (same) return;
     const f = table._filters[col] || (table._filters[col] = { text: '', values: null });
     const counts = new Map();
-    bodyRows(table).forEach(r => { if (r.cells[col]) linesOf(r.cells[col]).forEach(l => counts.set(l, (counts.get(l) || 0) + 1)); });
-    const values = Array.from(counts.keys()).sort((a, b) => a.localeCompare(b, undefined, { numeric: true }));
+    let values;
+    if (col === 'cols') {   // the column names, in table order
+      values = colHeads(table).map(headText);
+    } else {
+      bodyRows(table).forEach(r => { if (r.cells[col]) linesOf(r.cells[col]).forEach(l => counts.set(l, (counts.get(l) || 0) + 1)); });
+      values = Array.from(counts.keys()).sort((a, b) => a.localeCompare(b, undefined, { numeric: true }));
+    }
 
     const box = document.createElement('div');
     box.className = 'tf-box';
@@ -163,7 +203,7 @@
         const text = document.createElement('span');
         text.textContent = v;
         const n = document.createElement('em');
-        n.textContent = counts.get(v);
+        n.textContent = counts.has(v) ? counts.get(v) : '';
         label.append(cb, text, n);
         list.appendChild(label);
       });

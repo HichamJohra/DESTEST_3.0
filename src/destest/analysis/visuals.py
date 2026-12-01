@@ -55,6 +55,8 @@ class Table:
     colours of the charts.
     `filter_columns`: columns with a filter button in their header (search "contains" and
     pick among the values). None: no filters. `sortable`: a click on a header sorts rows.
+    `column_filter`: columns the viewer can hide (e.g. one per submission), chosen with a
+    columns button in the first header.
     `row_roles`: per body row, `""` (a normal row), `"group"` (a heading row, hidden by the
     filters when none of its rows is shown) or `"pin"` (always shown, e.g. the grade row).
     """
@@ -73,6 +75,7 @@ class Table:
     filter_columns: list[int] | None = None
     sortable: bool = False
     row_roles: list[str] = field(default_factory=list)
+    column_filter: list[int] | None = None
 
     def role(self, row: int) -> str:
         """Role of a body row for the filters: `""`, `"group"` or `"pin"`."""
@@ -399,6 +402,7 @@ def results_table(
         colors=colors,
         filter_columns=[0],
         row_roles=roles,
+        column_filter=_last_columns(len(headers), len(subs)),
     )
 
 
@@ -435,6 +439,15 @@ def _signed(value: float | None) -> str:
         return "0.00"
     text = f"{value:+.1f}" if abs(value) >= 10 else f"{value:+.2f}"
     return text.replace("-", "\u2212")
+
+
+def _last_columns(width: int, n: int) -> list[int]:
+    """Indices of the submission columns, the `n` last of a table `width` wide.
+
+    >>> _last_columns(6, 3)
+    [3, 4, 5]
+    """
+    return list(range(width - n, width))
 
 
 def _group_roles(classes: list[list[str]]) -> list[str]:
@@ -499,6 +512,7 @@ def value_table(
         header_dots=["", *(ctx.colors[s.id] for s in subs), ""],
         filter_columns=[0],
         row_roles=_group_roles(classes),
+        column_filter=list(range(1, 1 + len(subs))),  # submissions, before "Target"
     )
 
 
@@ -583,6 +597,7 @@ def deviation_table(
         header_dots=["", *(ctx.colors[s.id] for s in subs)],
         filter_columns=[0],
         row_roles=_group_roles(classes),
+        column_filter=_last_columns(len(headers), len(subs)),
     )
 
 
@@ -624,7 +639,15 @@ def metadata_table(
             rows.append(row)
     classes = [["", *("wrap" for _ in ctx.focus)] for _ in rows]
     note = "" if rows else "No metadata files found for these submissions."
-    return Table(headers, rows, classes, note=note, full_width=True, filter_columns=[0])
+    return Table(
+        headers,
+        rows,
+        classes,
+        note=note,
+        full_width=True,
+        filter_columns=[0],
+        column_filter=_last_columns(len(headers), len(ctx.focus)),
+    )
 
 
 def _issue_lines(reports: list[tuple[str, list[Issue]]]) -> str:
@@ -653,7 +676,8 @@ def data_check_table(
     of the data and metadata files, the closeness grade coloured by rank, and the errors
     and warnings, one per line. `first_column`: header of the submission column. With
     `ranked`, rows are ordered by accuracy grade, best first. With `filters`, every column
-    but the closeness grade has a filter in its header, and the rows sort by any column."""
+    but the closeness grade has a filter in its header, the rows sort by any column, and
+    every column but the first can be hidden."""
     headers = [first_column, "Created", "Data file", "Metadata file"]
     headers += [CLOSENESS_LABEL] if closeness else []
     headers += ["Errors", "Warnings"]
@@ -703,6 +727,7 @@ def data_check_table(
         full_width=True,
         filter_columns=filter_columns,
         sortable=filters,
+        column_filter=list(range(1, len(headers))) if filters else None,  # all but the first
     )
 
 
