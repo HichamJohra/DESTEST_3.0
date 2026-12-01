@@ -373,6 +373,11 @@ def test_submission_table_has_dates_issues_and_closeness(subs: list[Submission])
         "Errors",
         "Warnings",
     ]
+    # a filter in every header but the closeness grade (sorted instead)
+    assert table.filter_columns == [0, 1, 2, 3, 5, 6]
+    plain = VISUALS["data_check_table"].builder(build_context(SPEC, subs), filters=False)
+    assert isinstance(plain, Table)
+    assert plain.filter_columns is None
     laluce = next(r for r in table.rows if "Laluce" in r[0])
     assert laluce[1] == "2022-01-01 12:00"
     assert "(rank" in laluce[4]

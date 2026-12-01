@@ -90,9 +90,15 @@ def _graph(figure: dict[str, Any]) -> Any:
 
 def render_table(t: Table) -> html.Div:
     """A `Table` as an HTML table (horizontal scrolling when wide)."""
+    filters = set(t.filter_columns or [])
+    on: dict[str, Any] = {"data-filter": "on"}  # filter button added by assets/table_filter.js
     head = html.Tr(
         [
-            html.Th(_with_dot(h, t.dot(j)), style={"textAlign": t.alignment(j)})
+            html.Th(
+                _with_dot(h, t.dot(j)),
+                style={"textAlign": t.alignment(j)},
+                **(on if j in filters else {}),
+            )
             for j, h in enumerate(t.headers)
         ]
     )
@@ -107,8 +113,9 @@ def render_table(t: Table) -> html.Div:
             name = (cls[j] if j < len(cls) else "") or None
             cells.append(html.Td(_cell(text), className=name, style=style))
         rows.append(html.Tr(cells))
+    filterable = "filterable" if t.filter_columns is not None else ""
     table_class = " ".join(
-        c for c in ("data-table", "full-width" if t.full_width else "", t.style) if c
+        c for c in ("data-table", "full-width" if t.full_width else "", t.style, filterable) if c
     )
     table = html.Div(
         html.Table([html.Thead(head), html.Tbody(rows)], className=table_class),

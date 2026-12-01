@@ -207,3 +207,7 @@ def test_render_table() -> None:
     text = str(out)
     assert "data-table" in text
     assert "bad" in text
+    assert "filterable" not in text
+    filtered = str(render_table(Table(["a", "b"], [["x", "y"]], filter_columns=[0])))
+    assert "filterable" in filtered  # table_filter.js adds the buttons in the browser
+    assert filtered.count("data-filter") == 1  # first column only

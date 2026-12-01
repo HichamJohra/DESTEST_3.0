@@ -78,7 +78,7 @@ and in the dots of the deviation table.
 
 | Name | What | Main options |
 |---|---|---|
-| `data_check_table` | per submission: creation date, `destest check` status, closeness grade, errors and warnings (short) | `closeness`, `first_column`, `ranked` (default: best grade on top) |
+| `data_check_table` | per submission: creation date, `destest check` status, closeness grade, errors and warnings (short) | `closeness`, `first_column`, `ranked` (default: best grade on top), `filters` (default: a filter in each header but the grade, "contains" search and list of values; click a header to sort) |
 | `results_table` | all compared items, one column per submission: target (median of all, target or ideal), acceptable and critical deviation (yellow / red), weights and the accuracy grade | `items` (`all`, `general`, `aggregates` or keys), `deviation`, `closeness`, `weights`, `limits`, `zero_weight_last` (default: items with weight 0 last, below a separator), `ranked` (default: submissions ordered by grade, best on the left) |
 | `deviation_table` | deviation of each value from its target (in % for values compared with the median; in the unit of the value for physics checks, each row coloured up to its critical limit), one column per submission (colour dot as in the charts), rows grouped by family, blue (lower) – grey – red (higher), with a colour legend | `groups` (title → item keys) or `items`, `limit` (colour scale in %; default: the largest deviation shown), `ranked` |
 | `value_table` | the values of the shown submission(s) next to their target (median of all, target or ideal), rows grouped by family, yellow / red beyond the limits: the simple form of the bars (Detail page) | `groups` or `items`, `limits` |

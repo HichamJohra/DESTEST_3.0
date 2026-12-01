@@ -53,6 +53,8 @@ class Table:
     `style`: an extra CSS class of the table (e.g. `deviation-table`).
     `header_dots`: a colour dot before each header (`""` for none), e.g. the submission
     colours of the charts.
+    `filter_columns`: columns with a filter button in their header (search "contains" and
+    pick among the values); with it, a click on a header sorts the rows. None: no filters.
     """
 
     headers: list[str]
@@ -66,6 +68,7 @@ class Table:
     scale: dict[str, str] | None = None
     style: str = ""
     header_dots: list[str] = field(default_factory=list)
+    filter_columns: list[int] | None = None
 
     def alignment(self, column: int) -> str:
         """Alignment of a column: `align` if given, else left for the first, right for others."""
@@ -609,11 +612,13 @@ def data_check_table(
     closeness: bool = True,
     first_column: str = "Submission",
     ranked: bool = True,
+    filters: bool = True,
 ) -> Table:
     """One row per submission: creation date (from the file name), `destest check` result
     of the data and metadata files, the closeness grade coloured by rank, and the errors
     and warnings, one per line. `first_column`: header of the submission column. With
-    `ranked`, rows are ordered by accuracy grade, best first."""
+    `ranked`, rows are ordered by accuracy grade, best first. With `filters`, every column
+    but the closeness grade has a filter in its header, and the rows sort by any column."""
     headers = [first_column, "Created", "Data file", "Metadata file"]
     headers += [CLOSENESS_LABEL] if closeness else []
     headers += ["Errors", "Warnings"]
@@ -652,7 +657,17 @@ def data_check_table(
         rows.append(row)
         classes.append(cls)
         colors.append(col)
-    return Table(headers, rows, classes, align=align, colors=colors, full_width=True)
+    no_filter = {CLOSENESS_LABEL}
+    filter_columns = [j for j, h in enumerate(headers) if h not in no_filter] if filters else None
+    return Table(
+        headers,
+        rows,
+        classes,
+        align=align,
+        colors=colors,
+        full_width=True,
+        filter_columns=filter_columns,
+    )
 
 
 # --------------------------------------------------------------------------
