@@ -56,7 +56,8 @@ class Table:
     `filter_columns`: columns with a filter button in their header (search "contains" and
     pick among the values). None: no filters. `sortable`: a click on a header sorts rows.
     `column_filter`: columns the viewer can hide (e.g. one per submission), chosen with a
-    columns button in the first header.
+    columns button in the first header. `row_filters`: a funnel in each row to keep only
+    the columns whose value in that row is in a range, or highlighted.
     `row_roles`: per body row, `""` (a normal row), `"group"` (a heading row, hidden by the
     filters when none of its rows is shown) or `"pin"` (always shown, e.g. the grade row).
     """
@@ -76,6 +77,7 @@ class Table:
     sortable: bool = False
     row_roles: list[str] = field(default_factory=list)
     column_filter: list[int] | None = None
+    row_filters: bool = False
 
     def role(self, row: int) -> str:
         """Role of a body row for the filters: `""`, `"group"` or `"pin"`."""
@@ -403,6 +405,7 @@ def results_table(
         filter_columns=[0],
         row_roles=roles,
         column_filter=_last_columns(len(headers), len(subs)),
+        row_filters=True,
     )
 
 
@@ -513,6 +516,7 @@ def value_table(
         filter_columns=[0],
         row_roles=_group_roles(classes),
         column_filter=list(range(1, 1 + len(subs))),  # submissions, before "Target"
+        row_filters=True,
     )
 
 
@@ -598,6 +602,7 @@ def deviation_table(
         filter_columns=[0],
         row_roles=_group_roles(classes),
         column_filter=_last_columns(len(headers), len(subs)),
+        row_filters=True,
     )
 
 

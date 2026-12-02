@@ -11,6 +11,9 @@
  *   class "tf-group" are headings, hidden when none of the rows below them is shown.
  * - Headers marked data-colfilter="on" (e.g. one column per submission) can be hidden: a
  *   columns button in the first header opens the same box with the column names.
+ * - In tables marked data-rowfilter="on", each row also has a small funnel (first cell): keep only the
+ *   columns whose value in that row is within a range (optionally absolute value), or
+ *   highlighted (yellow / red). Several row conditions combine.
  * - The rows and columns shown are counted under the table when a filter is active.
  */
 (function () {
@@ -42,6 +45,7 @@
     if (table._sig !== sig) {
       table._sig = sig;
       table._filters = {};                     // column -> {text, values: Set | null}
+      table._rowFilters = {};                  // row label -> {min, max, abs, hl}
       allRows(table).forEach(r => { r.style.display = ''; });
       rows.forEach((r, i) => { r.dataset.order = i; });  // the original order
       Array.from(table.tHead.rows[0].cells).forEach(h => { delete h.dataset.sort; });
@@ -70,6 +74,19 @@
       btn.innerHTML = COLUMNS;
       btn.addEventListener('click', e => { e.stopPropagation(); toggleBox(table, 'cols', btn); });
       first.appendChild(btn);
+    }
+    if (table.dataset.rowfilter === 'on' && colHeads(table).length) {
+      allRows(table).filter(r => !isGroup(r)).forEach(r => {
+        const td = r.cells[0];
+        if (!td || td.querySelector('.tf-rowbtn')) return;
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'tf-btn tf-rowbtn';
+        btn.title = 'Filter the columns by the values of this row';
+        btn.innerHTML = FUNNEL;
+        btn.addEventListener('click', e => { e.stopPropagation(); toggleRowBox(table, r, btn); });
+        td.appendChild(btn);
+      });
     }
     if (!table._note || !table._note.isConnected) {
       const note = document.createElement('p');
@@ -105,11 +122,36 @@
   const colHeads = table => Array.from(table.tHead.rows[0].cells).filter(th => th.dataset.colfilter === 'on');
   const colKept = (f, name) => (!f.text || name.toLowerCase().includes(f.text.toLowerCase())) && (!f.values || f.values.has(name));
 
+  const rowKey = r => (r.cells[0] ? r.cells[0].innerText.trim() : '');
+  // first number of a cell: '8865 (+0.2 %)' -> 8865, '\u22122.94' -> -2.94, '-' -> null
+  function numberOf(td) {
+    const m = td.innerText.replace(/\u2212/g, '-').match(/[-+]?(\d+\.?\d*|\.\d+)([eE][-+]?\d+)?/);
+    return m ? parseFloat(m[0]) : null;
+  }
+  const rowActive = f => !!f && (f.min !== '' || f.max !== '' || f.hl);  // always a boolean
+  function cellKept(td, f) {
+    if (f.hl && !(td.classList.contains('warn') || td.classList.contains('bad'))) return false;
+    if (f.min === '' && f.max === '') return true;
+    let v = numberOf(td);
+    if (v === null) return false;
+    if (f.abs) v = Math.abs(v);
+    return (f.min === '' || v >= parseFloat(f.min)) && (f.max === '' || v <= parseFloat(f.max));
+  }
+
   function applyColumns(table) {
     const f = table._filters.cols;
     const heads = Array.from(table.tHead.rows[0].cells);
     const hidden = new Set();
     heads.forEach((th, i) => { if (f && th.dataset.colfilter === 'on' && !colKept(f, headText(th))) hidden.add(i); });
+    const rowConds = allRows(table).map(r => [r, (table._rowFilters || {})[rowKey(r)]]).filter(([, rf]) => rowActive(rf));
+    heads.forEach((th, i) => {
+      if (th.dataset.colfilter !== 'on') return;
+      if (rowConds.some(([r, rf]) => r.cells[i] && !cellKept(r.cells[i], rf))) hidden.add(i);
+    });
+    allRows(table).forEach(r => {
+      const b = r.querySelector('.tf-rowbtn');
+      if (b) b.classList.toggle('active', rowActive((table._rowFilters || {})[rowKey(r)]));
+    });
     [table.tHead.rows[0], ...allRows(table)].forEach(r => Array.from(r.cells).forEach((c, i) => {
       c.style.display = hidden.has(i) ? 'none' : '';
     }));
@@ -146,14 +188,15 @@
     });
     const colBtn = table.tHead.querySelector('.tf-colbtn');
     if (colBtn) colBtn.classList.toggle('active', active.includes('cols'));
+    const rowConds = Object.values(table._rowFilters || {}).filter(rowActive).length;
     const parts = [];
     if (active.some(c => c !== 'cols')) parts.push(`${shown} of ${rows.length} rows`);
-    if (active.includes('cols')) parts.push(`${nCols} of ${allCols} columns`);
+    if (active.includes('cols') || rowConds) parts.push(`${nCols} of ${allCols} columns`);
     table._note.textContent = parts.length ? parts.join(', ') + ' shown' : '';
-    if (active.length) {
+    if (active.length || rowConds) {
       const reset = document.createElement('button');
       reset.type = 'button'; reset.className = 'tf-reset'; reset.textContent = 'Clear all filters';
-      reset.onclick = () => { table._filters = {}; closeBox(); apply(table); };
+      reset.onclick = () => { table._filters = {}; table._rowFilters = {}; closeBox(); apply(table); };
       table._note.append(' · ', reset);
     }
   }
@@ -226,6 +269,49 @@
     box.style.top = r.bottom + 6 + window.scrollY + 'px';
     openBox = box;
     search.focus();
+  }
+
+  // ---- filter the columns by the values of one row -----------------------------------------
+  function toggleRowBox(table, row, btn) {
+    const key = rowKey(row);
+    const same = openBox && openBox._row === key && openBox._table === table;
+    closeBox();
+    if (same) return;
+    table._rowFilters = table._rowFilters || {};
+    const f = table._rowFilters[key] || (table._rowFilters[key] = { min: '', max: '', abs: false, hl: false });
+    const heads = Array.from(table.tHead.rows[0].cells);
+    const nums = heads.map((th, i) => (th.dataset.colfilter === 'on' && row.cells[i] ? numberOf(row.cells[i]) : null))
+      .filter(v => v !== null);
+    const fmt = v => String(Math.round(v * 1e4) / 1e4);
+    const box = document.createElement('div');
+    box.className = 'tf-box';
+    box._row = key; box._table = table;
+    box.innerHTML =
+      '<p class="tf-title">Keep the columns where this row is</p>' +
+      '<div class="tf-range"><input type="number" step="any" class="tf-min" placeholder="min" aria-label="Minimum">' +
+      '<span>to</span><input type="number" step="any" class="tf-max" placeholder="max" aria-label="Maximum"></div>' +
+      '<label class="tf-opt"><input type="checkbox" class="tf-abs"> compare the absolute value</label>' +
+      '<label class="tf-opt"><input type="checkbox" class="tf-hl"> highlighted only (yellow or red)</label>' +
+      `<p class="tf-hint">${nums.length ? `Values in this row: ${fmt(Math.min(...nums))} to ${fmt(Math.max(...nums))}` : 'No numeric value in this row.'}</p>` +
+      '<div class="tf-actions"><button type="button" data-act="reset">Reset</button></div>';
+    const q = sel => box.querySelector(sel);
+    q('.tf-title').textContent = `Keep the columns where "${key}" is`;
+    q('.tf-min').value = f.min; q('.tf-max').value = f.max; q('.tf-abs').checked = f.abs; q('.tf-hl').checked = f.hl;
+    const read = () => { f.min = q('.tf-min').value.trim(); f.max = q('.tf-max').value.trim(); f.abs = q('.tf-abs').checked; f.hl = q('.tf-hl').checked; apply(table); };
+    box.addEventListener('input', read);
+    box.addEventListener('change', read);
+    q('.tf-actions').addEventListener('click', e => {
+      if (e.target.dataset && e.target.dataset.act === 'reset') {
+        q('.tf-min').value = ''; q('.tf-max').value = ''; q('.tf-abs').checked = false; q('.tf-hl').checked = false; read();
+      }
+    });
+    box.addEventListener('click', e => e.stopPropagation());
+    document.body.appendChild(box);
+    const r = btn.getBoundingClientRect();
+    box.style.left = Math.max(8, Math.min(r.left, window.innerWidth - box.offsetWidth - 8)) + window.scrollX + 'px';
+    box.style.top = r.bottom + 6 + window.scrollY + 'px';
+    openBox = box;
+    q('.tf-min').focus();
   }
 
   document.addEventListener('click', closeBox);

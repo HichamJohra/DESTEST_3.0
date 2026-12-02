@@ -252,6 +252,7 @@ def test_results_table_marks_large_deviations(subs: list[Submission]) -> None:
     assert table.role(0) == "pin"  # the grade row stays when filtering
     n = len(table.headers)
     assert table.column_filter == list(range(5, n))  # the submission columns can be hidden
+    assert table.row_filters  # ... also by the values of a row (range, highlighted)
     checks = VISUALS["results_table"].builder(ctx, items=["substation_temperature_difference"])
     assert isinstance(checks, Table)
     assert checks.rows[1][2:5] == ["30 (target)", "±0.1 K", "±0.5 K"]

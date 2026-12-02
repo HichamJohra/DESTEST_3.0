@@ -119,8 +119,9 @@ def render_table(t: Table) -> html.Div:
     table_class = " ".join(
         c for c in ("data-table", "full-width" if t.full_width else "", t.style, *extra) if c
     )
+    rowfilter: dict[str, Any] = {"data-rowfilter": "on"} if t.row_filters else {}
     table = html.Div(
-        html.Table([html.Thead(head), html.Tbody(rows)], className=table_class),
+        html.Table([html.Thead(head), html.Tbody(rows)], className=table_class, **rowfilter),
         className="table-scroll",
     )
     note = html.P(t.note, className="table-note") if t.note else None

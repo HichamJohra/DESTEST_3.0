@@ -65,7 +65,10 @@ Every table has a filter button in the header of its first column ("Contains..."
 the list of values); the Contributions table has one in each column but the grade and sorts
 by any column. The grade row of the results table always stays; a family heading is hidden
 when none of its rows is shown. A columns button next to it hides or shows the submission
-columns (same box: "Contains..." search and the list of submissions).
+columns (same box: "Contains..." search and the list of submissions). In the results,
+deviation and value tables, a funnel at the right of each row (grey, blue when used) keeps only
+the submissions whose value in that row is within a range (min, max, optionally in absolute
+value) or highlighted (yellow or red); conditions on several rows combine.
 
 `section` (optional) puts a panel under a section heading, shown once above the first panel
 of the section; a section without panels does not appear. The Overview and Comparison

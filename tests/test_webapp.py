@@ -216,3 +216,6 @@ def test_render_table() -> None:
     columns = str(render_table(Table(["a", "s1", "s2"], [["x", "1", "2"]], column_filter=[1, 2])))
     assert "filterable" in columns
     assert columns.count("data-colfilter") == 2
+    assert "data-rowfilter" not in columns
+    by_row = Table(["a", "s1"], [["x", "1"]], column_filter=[1], row_filters=True)
+    assert "data-rowfilter" in str(render_table(by_row))
