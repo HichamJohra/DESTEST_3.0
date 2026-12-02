@@ -90,9 +90,15 @@ def _graph(figure: dict[str, Any]) -> Any:
 
 def render_table(t: Table) -> html.Div:
     """A `Table` as an HTML table (horizontal scrolling when wide)."""
+    filters, hideable = set(t.filter_columns or []), set(t.column_filter or [])
+
+    def marks(j: int) -> dict[str, Any]:  # read by assets/table_filter.js (buttons, boxes)
+        out: dict[str, Any] = {"data-filter": "on"} if j in filters else {}
+        return out | ({"data-colfilter": "on"} if j in hideable else {})
+
     head = html.Tr(
         [
-            html.Th(_with_dot(h, t.dot(j)), style={"textAlign": t.alignment(j)})
+            html.Th(_with_dot(h, t.dot(j)), style={"textAlign": t.alignment(j)}, **marks(j))
             for j, h in enumerate(t.headers)
         ]
     )
@@ -106,12 +112,16 @@ def render_table(t: Table) -> html.Div:
                 style["background"] = t.color(i, j)
             name = (cls[j] if j < len(cls) else "") or None
             cells.append(html.Td(_cell(text), className=name, style=style))
-        rows.append(html.Tr(cells))
+        role = {"group": "tf-group", "pin": "tf-pin"}.get(t.role(i))  # for the filters
+        rows.append(html.Tr(cells, className=role))
+    any_filter = t.filter_columns is not None or t.column_filter is not None
+    extra = ["filterable" if any_filter else "", "sortable" if t.sortable else ""]
     table_class = " ".join(
-        c for c in ("data-table", "full-width" if t.full_width else "", t.style) if c
+        c for c in ("data-table", "full-width" if t.full_width else "", t.style, *extra) if c
     )
+    rowfilter: dict[str, Any] = {"data-rowfilter": "on"} if t.row_filters else {}
     table = html.Div(
-        html.Table([html.Thead(head), html.Tbody(rows)], className=table_class),
+        html.Table([html.Thead(head), html.Tbody(rows)], className=table_class, **rowfilter),
         className="table-scroll",
     )
     note = html.P(t.note, className="table-note") if t.note else None

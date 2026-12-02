@@ -53,6 +53,13 @@ class Table:
     `style`: an extra CSS class of the table (e.g. `deviation-table`).
     `header_dots`: a colour dot before each header (`""` for none), e.g. the submission
     colours of the charts.
+    `filter_columns`: columns with a filter button in their header (search "contains" and
+    pick among the values). None: no filters. `sortable`: a click on a header sorts rows.
+    `column_filter`: columns the viewer can hide (e.g. one per submission), chosen with a
+    columns button in the first header. `row_filters`: a funnel in each row to keep only
+    the columns whose value in that row is in a range, or highlighted.
+    `row_roles`: per body row, `""` (a normal row), `"group"` (a heading row, hidden by the
+    filters when none of its rows is shown) or `"pin"` (always shown, e.g. the grade row).
     """
 
     headers: list[str]
@@ -66,6 +73,15 @@ class Table:
     scale: dict[str, str] | None = None
     style: str = ""
     header_dots: list[str] = field(default_factory=list)
+    filter_columns: list[int] | None = None
+    sortable: bool = False
+    row_roles: list[str] = field(default_factory=list)
+    column_filter: list[int] | None = None
+    row_filters: bool = False
+
+    def role(self, row: int) -> str:
+        """Role of a body row for the filters: `""`, `"group"` or `"pin"`."""
+        return self.row_roles[row] if row < len(self.row_roles) else ""
 
     def alignment(self, column: int) -> str:
         """Alignment of a column: `align` if given, else left for the first, right for others."""
@@ -352,6 +368,7 @@ def results_table(
         rows.append(row)
         classes.append(cls)
         data.append(raw)
+    separator = len(rows)
     if not_counted:
         width = len(headers)
         label = "Not counted in the grade (weight 0): shown for verification"
@@ -374,7 +391,22 @@ def results_table(
     if closeness:
         notes.append(CLOSENESS_NOTE)
     align = ["left", *(["center"] * len(w_head)), "right", *(["center"] * len(l_head))]
-    return Table(headers, rows, classes, data, " ".join(notes), align=align, colors=colors)
+    roles = ["pin" if closeness and i == 0 else "" for i in range(len(rows))]
+    if not_counted:
+        roles[separator] = "group"
+    return Table(
+        headers,
+        rows,
+        classes,
+        data,
+        " ".join(notes),
+        align=align,
+        colors=colors,
+        filter_columns=[0],
+        row_roles=roles,
+        column_filter=_last_columns(len(headers), len(subs)),
+        row_filters=True,
+    )
 
 
 #: Colours of the deviation scale: below, at and above the target.
@@ -410,6 +442,24 @@ def _signed(value: float | None) -> str:
         return "0.00"
     text = f"{value:+.1f}" if abs(value) >= 10 else f"{value:+.2f}"
     return text.replace("-", "\u2212")
+
+
+def _last_columns(width: int, n: int) -> list[int]:
+    """Indices of the submission columns, the `n` last of a table `width` wide.
+
+    >>> _last_columns(6, 3)
+    [3, 4, 5]
+    """
+    return list(range(width - n, width))
+
+
+def _group_roles(classes: list[list[str]]) -> list[str]:
+    """`group` for the heading rows of a grouped table (cell class `group`), else `""`.
+
+    >>> _group_roles([["group", "group"], ["", "dev"]])
+    ['group', '']
+    """
+    return ["group" if row and row[0] == "group" else "" for row in classes]
 
 
 def _target_text(ctx: AnalysisContext, key: str) -> str:
@@ -463,6 +513,10 @@ def value_table(
         data,
         style="value-table",
         header_dots=["", *(ctx.colors[s.id] for s in subs), ""],
+        filter_columns=[0],
+        row_roles=_group_roles(classes),
+        column_filter=list(range(1, 1 + len(subs))),  # submissions, before "Target"
+        row_filters=True,
     )
 
 
@@ -545,6 +599,10 @@ def deviation_table(
         scale=scale,
         style="deviation-table",
         header_dots=["", *(ctx.colors[s.id] for s in subs)],
+        filter_columns=[0],
+        row_roles=_group_roles(classes),
+        column_filter=_last_columns(len(headers), len(subs)),
+        row_filters=True,
     )
 
 
@@ -586,7 +644,15 @@ def metadata_table(
             rows.append(row)
     classes = [["", *("wrap" for _ in ctx.focus)] for _ in rows]
     note = "" if rows else "No metadata files found for these submissions."
-    return Table(headers, rows, classes, note=note, full_width=True)
+    return Table(
+        headers,
+        rows,
+        classes,
+        note=note,
+        full_width=True,
+        filter_columns=[0],
+        column_filter=_last_columns(len(headers), len(ctx.focus)),
+    )
 
 
 def _issue_lines(reports: list[tuple[str, list[Issue]]]) -> str:
@@ -609,11 +675,14 @@ def data_check_table(
     closeness: bool = True,
     first_column: str = "Submission",
     ranked: bool = True,
+    filters: bool = True,
 ) -> Table:
     """One row per submission: creation date (from the file name), `destest check` result
     of the data and metadata files, the closeness grade coloured by rank, and the errors
     and warnings, one per line. `first_column`: header of the submission column. With
-    `ranked`, rows are ordered by accuracy grade, best first."""
+    `ranked`, rows are ordered by accuracy grade, best first. With `filters`, every column
+    but the closeness grade has a filter in its header, the rows sort by any column, and
+    every column but the first can be hidden."""
     headers = [first_column, "Created", "Data file", "Metadata file"]
     headers += [CLOSENESS_LABEL] if closeness else []
     headers += ["Errors", "Warnings"]
@@ -652,7 +721,19 @@ def data_check_table(
         rows.append(row)
         classes.append(cls)
         colors.append(col)
-    return Table(headers, rows, classes, align=align, colors=colors, full_width=True)
+    no_filter = {CLOSENESS_LABEL}
+    filter_columns = [j for j, h in enumerate(headers) if h not in no_filter] if filters else None
+    return Table(
+        headers,
+        rows,
+        classes,
+        align=align,
+        colors=colors,
+        full_width=True,
+        filter_columns=filter_columns,
+        sortable=filters,
+        column_filter=list(range(1, len(headers))) if filters else None,  # all but the first
+    )
 
 
 # --------------------------------------------------------------------------
