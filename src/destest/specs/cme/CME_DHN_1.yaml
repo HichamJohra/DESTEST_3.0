@@ -116,85 +116,85 @@ result_data:
         min: 0
 
     - key: T_supply_i
-      header: "Fluid temperature supply i [C]"
-      unit: degC
+      header: "Fluid temperature supply i [°C]"
+      unit: °C
       range:
         min: 0
         max: 120
 
     - key: T_supply_h
-      header: "Fluid temperature supply h [C]"
-      unit: degC
+      header: "Fluid temperature supply h [°C]"
+      unit: °C
       range:
         min: 0
         max: 120
 
     - key: T_supply_g
-      header: "Fluid temperature supply g [C]"
-      unit: degC
+      header: "Fluid temperature supply g [°C]"
+      unit: °C
       range:
         min: 0
         max: 120
 
     - key: T_supply_f
-      header: "Fluid temperature supply f [C]"
-      unit: degC
+      header: "Fluid temperature supply f [°C]"
+      unit: °C
       range:
         min: 0
         max: 120
 
     - key: T_supply_e
-      header: "Fluid temperature supply e [C]"
-      unit: degC
+      header: "Fluid temperature supply e [°C]"
+      unit: °C
       range:
         min: 0
         max: 120
 
     - key: T_supply_district
-      header: "Fluid temperature supply SimpleDistrict_1 [C]"
-      unit: degC
+      header: "Fluid temperature supply SimpleDistrict_1 [°C]"
+      unit: °C
       range:
         min: 0
         max: 120
 
     - key: T_return_i
-      header: "Fluid temperature return i [C]"
-      unit: degC
+      header: "Fluid temperature return i [°C]"
+      unit: °C
       range:
         min: 0
         max: 120
 
     - key: T_return_h
-      header: "Fluid temperature return h [C]"
-      unit: degC
+      header: "Fluid temperature return h [°C]"
+      unit: °C
       range:
         min: 0
         max: 120
 
     - key: T_return_g
-      header: "Fluid temperature return g [C]"
-      unit: degC
+      header: "Fluid temperature return g [°C]"
+      unit: °C
       range:
         min: 0
         max: 120
 
     - key: T_return_f
-      header: "Fluid temperature return f [C]"
-      unit: degC
+      header: "Fluid temperature return f [°C]"
+      unit: °C
       range:
         min: 0
         max: 120
 
     - key: T_return_e
-      header: "Fluid temperature return e [C]"
-      unit: degC
+      header: "Fluid temperature return e [°C]"
+      unit: °C
       range:
         min: 0
         max: 120
 
     - key: T_return_district
-      header: "Fluid temperature return SimpleDistrict_1 [C]"
-      unit: degC
+      header: "Fluid temperature return SimpleDistrict_1 [°C]"
+      unit: °C
       range:
         min: 0
         max: 120
@@ -256,9 +256,9 @@ result_metadata:
       description: Computer used, e.g. Intel i7-1365U, 32 GB RAM, Windows 11
 
   # Modelling choices made for THIS result that the CME description leaves open.
-  # Fixed by the description (not asked): fluid properties (water at 50 C,
-  # constant), 10 C at the outer insulation surface, wall friction only, ideal
-  # substations, 70 C supply.
+  # Fixed by the description (not asked): fluid properties (water at 50 °C,
+  # constant), 10 °C at the outer insulation surface, wall friction only, ideal
+  # substations, 70 °C supply.
   model_details:
     - key: pipe_model
       required: false
@@ -373,84 +373,84 @@ analysis:
       label: Supply temperature i
       column: T_supply_i
       function: steady_state
-      unit: degC
+      unit: °C
       weight: 0
 
     - key: T_supply_h
       label: Supply temperature h
       column: T_supply_h
       function: steady_state
-      unit: degC
+      unit: °C
       weight: 0
 
     - key: T_supply_g
       label: Supply temperature g
       column: T_supply_g
       function: steady_state
-      unit: degC
+      unit: °C
       weight: 0
 
     - key: T_supply_f
       label: Supply temperature f
       column: T_supply_f
       function: steady_state
-      unit: degC
+      unit: °C
       weight: 0
 
     - key: T_supply_e
       label: Supply temperature e
       column: T_supply_e
       function: steady_state
-      unit: degC
+      unit: °C
       weight: 0
 
     - key: T_supply_district
       label: Supply temperature SimpleDistrict_1
       column: T_supply_district
       function: steady_state
-      unit: degC
+      unit: °C
       weight: 0
 
     - key: T_return_i
       label: Return temperature i
       column: T_return_i
       function: steady_state
-      unit: degC
+      unit: °C
       weight: 0
 
     - key: T_return_h
       label: Return temperature h
       column: T_return_h
       function: steady_state
-      unit: degC
+      unit: °C
       weight: 0
 
     - key: T_return_g
       label: Return temperature g
       column: T_return_g
       function: steady_state
-      unit: degC
+      unit: °C
       weight: 0
 
     - key: T_return_f
       label: Return temperature f
       column: T_return_f
       function: steady_state
-      unit: degC
+      unit: °C
       weight: 0
 
     - key: T_return_e
       label: Return temperature e
       column: T_return_e
       function: steady_state
-      unit: degC
+      unit: °C
       weight: 0
 
     - key: T_return_district
       label: Return temperature SimpleDistrict_1
       column: T_return_district
       function: steady_state
-      unit: degC
+      unit: °C
       weight: 0
 
     - key: Q_loss_supply_i_h
@@ -517,7 +517,7 @@ analysis:
   point_by_point_comparison:
     metrics:                   # Technical Report 314 names; weight 1 each by default
       - name: MBE
-        limits:                # |MBE| in degC (both profiles are temperatures)
+        limits:                # |MBE| in °C (both profiles are temperatures)
           acceptable: 0.1
           critical: 0.3
       - name: CVRMSE
@@ -541,7 +541,7 @@ analysis:
           - f
           - e
           - SimpleDistrict_1
-        unit: degC
+        unit: °C
 
       - key: return_temperature_profile
         label: Return temperature along the network
@@ -559,7 +559,7 @@ analysis:
           - f
           - e
           - SimpleDistrict_1
-        unit: degC
+        unit: °C
 
   dashboards:
 
@@ -711,7 +711,7 @@ analysis:
             - f
             - e
             - SimpleDistrict_1
-          y_title: Temperature [C]
+          y_title: Temperature [°C]
 
       - visual: value_bar
         section: Data profile analysis
@@ -742,7 +742,7 @@ analysis:
             - f
             - e
             - SimpleDistrict_1
-          y_title: Temperature [C]
+          y_title: Temperature [°C]
 
       - visual: value_bar
         section: Data profile analysis
@@ -886,7 +886,7 @@ analysis:
             - f
             - e
             - SimpleDistrict_1
-          y_title: Temperature [C]
+          y_title: Temperature [°C]
 
       - visual: value_table
         section: Data profile analysis
@@ -916,7 +916,7 @@ analysis:
             - f
             - e
             - SimpleDistrict_1
-          y_title: Temperature [C]
+          y_title: Temperature [°C]
 
       - visual: value_table
         section: Data profile analysis
@@ -1057,7 +1057,7 @@ analysis:
             - f
             - e
             - SimpleDistrict_1
-          y_title: Temperature [C]
+          y_title: Temperature [°C]
 
       - visual: value_bar
         section: Data profile analysis
@@ -1088,7 +1088,7 @@ analysis:
             - f
             - e
             - SimpleDistrict_1
-          y_title: Temperature [C]
+          y_title: Temperature [°C]
 
       - visual: value_bar
         section: Data profile analysis

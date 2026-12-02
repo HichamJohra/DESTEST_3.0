@@ -23,6 +23,7 @@ from ..result import Issue
 from ..results import Submission
 from .colors import category_colors
 from .context import REFERENCE_COLOR, AnalysisContext, ResultItem
+from .figure_style import styled
 from .maps import (
     MapPoint,
     category_map,
@@ -788,7 +789,7 @@ def deviation_heatmap(
 
 def _zoomed_range(values: list[float | None]) -> list[float] | None:
     """A y range around the values when they are far from 0 and close together (e.g.
-    temperatures of 69.9-70.1 degC), else None (bars from 0).
+    temperatures of 69.9-70.1 °C), else None (bars from 0).
 
     >>> _zoomed_range([69.9, 70.0, 70.1])
     [69.85, 70.15]
@@ -1034,44 +1035,80 @@ def profile(
     x_labels: list[str] | None = None,
     y_title: str = "",
     show_reference: bool = True,
-) -> Figure:
+    difference: bool = True,
+) -> Figure | Choice:
     """Several compared items along an axis (e.g. temperatures along the network).
 
-    One line per submission, plus the reference (dashed).
+    One line per submission, plus the reference (dashed). With `difference` (default), a
+    "Values / Difference from reference" switch: the second view shows, at each point, the
+    difference of each submission from the reference (in the unit of the items).
     """
     x = x_labels or [ctx.item(k).label for k in items]
-    data: list[dict[str, Any]] = [
-        {
-            "type": "scatter",
-            "mode": "lines+markers",
-            "x": x,
-            "y": [ctx.values[s.id].get(k) for k in items],
-            "name": _label(s),
-            "line": {"color": ctx.colors[s.id]},
-        }
-        for s in ctx.focus
-    ]
-    if show_reference:
-        data.append(
+    unit = ctx.item(items[0]).unit if items else ""
+
+    def figure(diff: bool) -> Figure:
+        refs = [ctx.reference.get(k) for k in items]
+
+        def ys(s: Submission) -> list[float | None]:
+            values = [ctx.values[s.id].get(k) for k in items]
+            if not diff:
+                return values
+            pairs = zip(values, refs, strict=True)
+            return [None if v is None or r is None else v - r for v, r in pairs]
+
+        data: list[dict[str, Any]] = [
             {
                 "type": "scatter",
-                "mode": "lines",
+                "mode": "lines+markers",
                 "x": x,
-                "y": [ctx.reference.get(k) for k in items],
-                "name": ctx.reference_label,
-                "line": {"color": REFERENCE_COLOR, "dash": "dash"},
+                "y": ys(s),
+                "name": _label(s),
+                "line": {"color": ctx.colors[s.id]},
+                "hovertemplate": f"%{{x}}<br>%{{y:.4g}} {unit}<extra>{_label(s)}</extra>",
             }
-        )
-    unit = ctx.item(items[0]).unit if items else ""
-    return {
-        "data": data,
-        "layout": {
-            "height": 420,
-            "margin": {"l": 70, "r": 20, "t": 20, "b": 60},
-            "yaxis": {"title": {"text": y_title or unit}},
-            "legend": {"orientation": "h"},
-        },
+            for s in ctx.focus
+        ]
+        if show_reference:
+            data.append(
+                {
+                    "type": "scatter",
+                    "mode": "lines",
+                    "x": x,
+                    "y": [0.0 if r is not None else None for r in refs] if diff else refs,
+                    "name": ctx.reference_label,
+                    "line": {"color": REFERENCE_COLOR, "dash": "dash"},
+                }
+            )
+        if diff:
+            title = f"Difference from the reference [{unit}]" if unit else "Difference"
+        else:
+            title = y_title or unit
+        return {
+            "data": data,
+            "layout": {
+                "height": 420,
+                "margin": {"l": 70, "r": 20, "t": 20, "b": 60},
+                "yaxis": {"title": {"text": title}},
+                "legend": {"orientation": "h"},
+            },
+        }
+
+    if not difference:
+        return figure(False)
+    views: dict[str, Figure | Timeline] = {
+        "Values": styled(figure(False)),
+        "Difference from reference": styled(figure(True)),
     }
+    return Choice("Show", views)
+
+
+def _minus(a: float | None, b: float | None) -> float | None:
+    """`a - b`, or None if either is missing.
+
+    >>> _minus(3.0, 1.0), _minus(None, 1.0)
+    (2.0, None)
+    """
+    return None if a is None or b is None else a - b
 
 
 @visual("time_series", column_options=("columns",))
@@ -1080,50 +1117,71 @@ def time_series(
     *,
     columns: list[str],
     show_reference: bool = False,
-) -> Figure:
-    """Time series of some columns (one subplot per column), one line per submission."""
-    layout = _stacked_layout(len(columns))
-    data: list[dict[str, Any]] = []
-    for i, col in enumerate(columns):
-        ax = _axis(i)
-        for s in ctx.focus:
-            if col not in s.series:
-                continue
-            data.append(
-                {
-                    "type": "scatter",
-                    "mode": "lines+markers",
-                    "x": ctx.time(s),
-                    "y": s.series[col],
-                    "name": _label(s),
-                    "legendgroup": s.id,
-                    "showlegend": i == 0,
-                    "line": {"color": ctx.colors[s.id]},
-                    "xaxis": f"x{ax}",
-                    "yaxis": f"y{ax}",
-                }
-            )
-        if show_reference and ctx.focus:
-            data.append(
-                {
-                    "type": "scatter",
-                    "mode": "lines",
-                    "x": ctx.time(ctx.focus[0]),
-                    "y": ctx.series_reference(col),
-                    "name": ctx.reference_label,
-                    "legendgroup": "reference",
-                    "showlegend": i == 0,
-                    "line": {"color": REFERENCE_COLOR, "dash": "dash"},
-                    "xaxis": f"x{ax}",
-                    "yaxis": f"y{ax}",
-                }
-            )
-        layout[f"yaxis{ax}"] = {"title": {"text": ctx.column_label(col)}}
-    t = ctx.spec.result_data.time
-    layout[f"xaxis{_axis(len(columns) - 1)}"] = {
-        "title": {"text": f"Time [{t.unit}]" if t else "Row"}
+    difference: bool = True,
+) -> Figure | Choice:
+    """Time series of some columns (one subplot per column), one line per submission.
+
+    With `difference` (default), a "Values / Difference from reference" switch: the second
+    view shows, at each time step, the difference of each submission from the reference
+    series (point-by-point median of all submissions), in the unit of the column.
+    """
+
+    def figure(diff: bool) -> Figure:
+        layout = _stacked_layout(len(columns))
+        data: list[dict[str, Any]] = []
+        for i, col in enumerate(columns):
+            ax = _axis(i)
+            ref = ctx.series_reference(col) if diff or show_reference else []
+            for s in ctx.focus:
+                if col not in s.series:
+                    continue
+                y: list[float | None] = list(s.series[col])
+                if diff:
+                    y = [_minus(v, ref[j] if j < len(ref) else None) for j, v in enumerate(y)]
+                data.append(
+                    {
+                        "type": "scatter",
+                        "mode": "lines+markers",
+                        "x": ctx.time(s),
+                        "y": y,
+                        "name": _label(s),
+                        "legendgroup": s.id,
+                        "showlegend": i == 0,
+                        "line": {"color": ctx.colors[s.id]},
+                        "xaxis": f"x{ax}",
+                        "yaxis": f"y{ax}",
+                    }
+                )
+            if (show_reference or diff) and ctx.focus:
+                data.append(
+                    {
+                        "type": "scatter",
+                        "mode": "lines",
+                        "x": ctx.time(ctx.focus[0]),
+                        "y": [None if r is None else 0.0 for r in ref] if diff else ref,
+                        "name": ctx.reference_label,
+                        "legendgroup": "reference",
+                        "showlegend": i == 0,
+                        "line": {"color": REFERENCE_COLOR, "dash": "dash"},
+                        "xaxis": f"x{ax}",
+                        "yaxis": f"y{ax}",
+                    }
+                )
+            label = ctx.column_label(col)
+            layout[f"yaxis{ax}"] = {"title": {"text": f"\u0394 {label}" if diff else label}}
+        t = ctx.spec.result_data.time
+        layout[f"xaxis{_axis(len(columns) - 1)}"] = {
+            "title": {"text": f"Time [{t.unit}]" if t else "Row"}
+        }
+        return {"data": data, "layout": layout}
+
+    if not difference:
+        return figure(False)
+    views: dict[str, Figure | Timeline] = {
+        "Values": styled(figure(False)),
+        "Difference from reference": styled(figure(True)),
     }
-    return {"data": data, "layout": layout}
+    return Choice("Show", views)
 
 
 @visual("carpet", column_options=("column",))

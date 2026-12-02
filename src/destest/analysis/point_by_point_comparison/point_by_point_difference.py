@@ -109,7 +109,7 @@ class Metric:
         return self.optimum
 
     def unit_for(self, data_unit: str) -> str:
-        """The unit to show: e.g. `X` -> `degC`, `X^2` -> `degC^2`."""
+        """The unit to show: e.g. `X` -> `°C`, `X^2` -> `°C^2`."""
         if self.unit == "X":
             return data_unit
         if self.unit == "X^2":
@@ -262,14 +262,14 @@ def max_ae(y: Values, x: Values) -> float | None:
 
 @point_metric(
     "ThresholdError",
-    full_name="Threshold percentage error (e.g. 0.5 C percentage error)",
+    full_name="Threshold percentage error (e.g. 0.5 °C percentage error)",
     group="Absolute error based",
     equation="share of points with |y_i - x_i| > threshold = #{|y_i - x_i| > threshold} / n",
     unit="-",
     value_range="[0, 1]",
     optimum=0.0,
     alternative_names=("0.5C Percentage Error",),
-    note="Threshold as a parameter (report: 0.5 C or 1 C); result is a share (0-1).",
+    note="Threshold as a parameter (report: 0.5 °C or 1 °C); result is a share (0-1).",
 )
 def threshold_error(y: Values, x: Values, *, threshold: float = 0.5) -> float | None:
     ya, xa = pairs(y, x)

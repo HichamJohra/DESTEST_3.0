@@ -94,22 +94,22 @@ result_data:
       unit: s
 
     - key: T_supply_district
-      header: "Fluid temperature supply SimpleDistrict_1 [C]"
-      unit: degC
+      header: "Fluid temperature supply SimpleDistrict_1 [°C]"
+      unit: °C
       range:
         min: 0
         max: 120
 
     - key: T_return_district
-      header: "Fluid temperature return SimpleDistrict_1 [C]"
-      unit: degC
+      header: "Fluid temperature return SimpleDistrict_1 [°C]"
+      unit: °C
       range:
         min: 0
         max: 120
 
     - key: T_return_i
-      header: "Fluid temperature return i [C]"
-      unit: degC
+      header: "Fluid temperature return i [°C]"
+      unit: °C
       range:
         min: 0
         max: 120
@@ -190,8 +190,8 @@ result_metadata:
 
   # Modelling choices made for THIS result that the CME description leaves open.
   # Fixed by the description (not asked): network and pipes as CME_DHN_1, fluid
-  # properties, 10 C at the outer insulation surface, 70 C supply, the heat load
-  # profile, 30 K over the substation, outlet not below 28 C.
+  # properties, 10 °C at the outer insulation surface, 70 °C supply, the heat load
+  # profile, 30 K over the substation, outlet not below 28 °C.
   model_details:
     - key: pipe_model
       required: false
@@ -231,7 +231,7 @@ result_metadata:
 
     - key: outlet_temperature_limit
       required: false
-      description: How the 28 C minimum outlet temperature is applied; "not applied" if it is not
+      description: How the 28 °C minimum outlet temperature is applied; "not applied" if it is not
 
     - key: initialisation
       required: false
@@ -289,21 +289,21 @@ analysis:
       label: Mean supply temperature SimpleDistrict_1
       column: T_supply_district
       function: mean
-      unit: degC
+      unit: °C
       weight: 1
 
     - key: T_return_district
       label: Mean return temperature SimpleDistrict_1
       column: T_return_district
       function: mean
-      unit: degC
+      unit: °C
       weight: 1
 
     - key: T_return_i
       label: Mean return temperature i
       column: T_return_i
       function: mean
-      unit: degC
+      unit: °C
       weight: 1
 
     - key: m_flow_return_district
@@ -392,7 +392,7 @@ analysis:
         critical: 2
 
     - key: outlet_below_28C
-      label: Time steps with the substation outlet below 28 C (with flow)
+      label: Time steps with the substation outlet below 28 °C (with flow)
       function: time_steps_below
       inputs:
         values: T_return_district

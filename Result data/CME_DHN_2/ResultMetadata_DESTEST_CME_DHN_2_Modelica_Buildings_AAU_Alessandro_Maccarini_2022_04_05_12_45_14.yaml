@@ -69,8 +69,8 @@ model_details:
   substation_model: ""                  # optional - e.g. control valve + ideal heat extractor, ideal pump with prescribed mass flow
   substation_control: ""                # optional - e.g. PI controller on the temperature difference (gains), pre-calculated mass flow
   minimum_flow_rate: ""                 # optional - Bypass or leakage flow when the valve is closed, e.g. 1.77 kg/h
-  outlet_temperature_limit: ""          # optional - How the 28 C minimum outlet temperature is applied; "not applied" if it is not
-  initialisation: "20 C everywhere at t = 0 (as seen in the first row of the results)" # optional - Initial temperatures and pressures, warm-up period before t = 0
+  outlet_temperature_limit: ""          # optional - How the 28 °C minimum outlet temperature is applied; "not applied" if it is not
+  initialisation: "20 °C everywhere at t = 0 (as seen in the first row of the results)" # optional - Initial temperatures and pressures, warm-up period before t = 0
 
 # -----------------------------------------------------------------------------
 # deviations
@@ -80,9 +80,9 @@ deviations: |
   TO BE CONFIRMED BY THE MODELLER. Found by the DESTEST organisers when checking the file (Nov 2026):
   - Heat loss supply between i and h: the original column is the heat flow of the return pipe (plugFlowPipe_ret24), not the supply pipe.
   - Pressure drop between supply and return SimpleDistrict_1: zero everywhere (pressure drop of the heat exchanger, 0 by assumption), not the pressure difference between the supply and return nodes.
-  - The 28 C minimum outlet temperature does not seem to be applied: after each no-flow period the return temperature drops to 15-23 C while about 10 kW is still delivered.
-  - Total heat loss network: heat flow into the 10 C boundary (sum of the pipe losses), not Q_source minus the sum of the heat delivered to the 16 buildings.
-  - Model initialised at 20 C at t = 0, without warm-up period.
+  - The 28 °C minimum outlet temperature does not seem to be applied: after each no-flow period the return temperature drops to 15-23 °C while about 10 kW is still delivered.
+  - Total heat loss network: heat flow into the 10 °C boundary (sum of the pipe losses), not Q_source minus the sum of the heat delivered to the 16 buildings.
+  - Model initialised at 20 °C at t = 0, without warm-up period.
 
 # -----------------------------------------------------------------------------
 # other_comments

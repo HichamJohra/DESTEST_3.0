@@ -40,7 +40,7 @@ equation in the report).
 | Name | Full name | Equation | Unit | Range | Optimum | Notes |
 |---|---|---|---|---|---|---|
 | `MaxAE` | Maximum Absolute Error | `MaxAE = max abs(y_i - x_i)` | unit of the data | [0, +inf] | 0 |  |
-| `ThresholdError` | Threshold percentage error (e.g. 0.5 C percentage error) | `share of points with abs(y_i - x_i) > threshold = #{abs(y_i - x_i) > threshold} / n` | - | [0, 1] | 0 | Also: 0.5C Percentage Error. Threshold as a parameter (report: 0.5 C or 1 C); result is a share (0-1). Parameters: threshold. |
+| `ThresholdError` | Threshold percentage error (e.g. 0.5 °C percentage error) | `share of points with abs(y_i - x_i) > threshold = #{abs(y_i - x_i) > threshold} / n` | - | [0, 1] | 0 | Also: 0.5C Percentage Error. Threshold as a parameter (report: 0.5 °C or 1 °C); result is a share (0-1). Parameters: threshold. |
 | `MAE` | Mean Absolute Error | `MAE = sum abs(y_i - x_i) / n` | unit of the data | [0, +inf] | 0 |  |
 | `NMAE` | Normalised Mean Absolute Error | `NMAE = sum abs(y_i - x_i) / sum x_i * 100 % = MAE / x-bar * 100 %` | % | [0, +inf] | 0 | Also: MAE%. |
 | `MANMAE` | Mean Absolute Normalized MAE | `MANMAE = sum abs(y_i - x_i) / sum x_i * 100 % (as printed in the report)` | % | [0, +inf] | 0 | The report prints the same equation as NMAE; computed as printed. |

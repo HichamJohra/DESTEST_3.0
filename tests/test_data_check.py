@@ -124,7 +124,7 @@ def test_missing_value() -> None:
     assert (
         "error",
         "T_supply_i",
-        "'Fluid temperature supply i [C]': 1 missing value(s) of 10 (first: line 3).",
+        "'Fluid temperature supply i [°C]': 1 missing value(s) of 10 (first: line 3).",
     ) in found
 
 

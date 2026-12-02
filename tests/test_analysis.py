@@ -263,7 +263,7 @@ def test_results_table_marks_large_deviations(subs: list[Submission]) -> None:
     assert checks.classes[1][old] == "bad"  # 29.48 K: 0.52 K from 30
     metric = VISUALS["results_table"].builder(ctx, items=["supply_temperature_profile:MBE"])
     assert isinstance(metric, Table)
-    assert metric.rows[1][2:5] == ["0 (ideal)", "±0.1 degC", "±0.3 degC"]
+    assert metric.rows[1][2:5] == ["0 (ideal)", "±0.1 °C", "±0.3 °C"]
     no_weights = VISUALS["results_table"].builder(ctx, weights=False, limits=False)
     assert isinstance(no_weights, Table)
     assert no_weights.headers[1] == "Target"
@@ -701,6 +701,45 @@ def test_value_table_for_one_submission(subs: list[Submission]) -> None:
 
 
 @needs_results
+def test_profile_switch_values_and_difference_from_reference(subs: list[Submission]) -> None:
+    ctx = build_context(SPEC, subs)
+    keys = ["T_supply_i", "T_supply_h"]
+    result = VISUALS["profile"].builder(ctx, items=keys, x_labels=["i", "h"])
+    assert isinstance(result, Choice)
+    assert list(result.options) == ["Values", "Difference from reference"]
+    values, diff = result.options["Values"], result.options["Difference from reference"]
+    assert isinstance(values, dict)
+    assert isinstance(diff, dict)
+    first = subs[0]
+    v = ctx.values[first.id]["T_supply_h"]
+    r = ctx.reference["T_supply_h"]
+    assert v is not None
+    assert r is not None
+    assert diff["data"][0]["y"][1] == pytest.approx(v - r)
+    assert diff["data"][-1]["y"] == [0.0, 0.0]  # the reference: 0 everywhere
+    assert diff["layout"]["yaxis"]["title"]["text"] == "Difference from the reference [°C]"
+    plain = VISUALS["profile"].builder(ctx, items=keys, difference=False)
+    assert isinstance(plain, dict)
+
+
+@needs_results
+def test_time_series_switch_values_and_difference(subs: list[Submission]) -> None:
+    ctx = build_context(SPEC, subs)
+    result = VISUALS["time_series"].builder(ctx, columns=["T_return_i"], show_reference=True)
+    assert isinstance(result, Choice)
+    diff = result.options["Difference from reference"]
+    assert isinstance(diff, dict)
+    ref = ctx.series_reference("T_return_i")
+    first = subs[0].series["T_return_i"]
+    assert first[0] is not None
+    assert ref[0] is not None
+    assert diff["data"][0]["y"][0] == pytest.approx(first[0] - ref[0])
+    assert diff["layout"]["yaxis"]["title"]["text"].startswith("\u0394 ")
+    plain = VISUALS["time_series"].builder(ctx, columns=["T_return_i"], difference=False)
+    assert isinstance(plain, dict)
+
+
+@needs_results
 def test_value_bars_by_family(subs: list[Submission]) -> None:
     ctx = build_context(SPEC, subs)
     groups = {"Supply temperatures": ["T_supply_i", "T_supply_h"], "Heat": ["Q_supplied"]}
@@ -723,11 +762,11 @@ def test_value_bars_by_family(subs: list[Submission]) -> None:
 def test_figure_style_keeps_the_figure_settings() -> None:
     figure = {
         "data": [{"type": "scatter", "mode": "lines", "line": {"color": "#123456"}}],
-        "layout": {"yaxis": {"title": {"text": "degC"}}, "legend": {"orientation": "h"}},
+        "layout": {"yaxis": {"title": {"text": "°C"}}, "legend": {"orientation": "h"}},
     }
     out = styled(figure)
     assert out["data"][0]["line"] == {"width": 2, "color": "#123456"}
-    assert out["layout"]["yaxis"]["title"]["text"] == "degC"
+    assert out["layout"]["yaxis"]["title"]["text"] == "°C"
     assert out["layout"]["yaxis"]["gridcolor"]
     assert out["layout"]["legend"]["orientation"] == "h"
     assert out["layout"]["plot_bgcolor"] == "#ffffff"

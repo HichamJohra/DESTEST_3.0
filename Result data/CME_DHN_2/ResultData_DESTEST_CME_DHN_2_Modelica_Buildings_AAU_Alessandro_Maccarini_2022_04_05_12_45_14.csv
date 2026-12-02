@@ -1,4 +1,4 @@
-Elapsed time [s],Fluid temperature supply SimpleDistrict_1 [C],Fluid temperature return SimpleDistrict_1 [C],Fluid temperature return i [C],Mass flow rate return SimpleDistrict_1 [kg/h],Actual delivered heat SimpleDistrict_1 [W],Heat loss supply between i and h [W],Total heat loss network [W],Pressure drop between supply and return SimpleDistrict_1 [Pa],Pressure drop return between i and h [Pa]
+Elapsed time [s],Fluid temperature supply SimpleDistrict_1 [°C],Fluid temperature return SimpleDistrict_1 [°C],Fluid temperature return i [°C],Mass flow rate return SimpleDistrict_1 [kg/h],Actual delivered heat SimpleDistrict_1 [W],Heat loss supply between i and h [W],Total heat loss network [W],Pressure drop between supply and return SimpleDistrict_1 [Pa],Pressure drop return between i and h [Pa]
 0,19.999994,19.999994,19.999994,0,6717.0093,0,0,0,0
 900,68.069115,35.72683,34.053154,157.38998,5480.2637,126.721275,5211.436,0,477.04636
 1800,67.9912,37.39547,36.893272,151.84094,5287.725,141.76161,5352.7505,0,444.00125

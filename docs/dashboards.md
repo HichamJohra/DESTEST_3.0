@@ -98,8 +98,8 @@ and in the dots of the deviation table.
 | `contributions_timeline` | submissions per month, one square each, up to the current month (scrolls, opens at today); several `color_by` give a switch | `color_by` (list of `tool`, `institution`, `country`, `cme`), `min_months` |
 | `deviation_heatmap` | submissions × compared items, coloured by a difference (`relative_deviation`) or a metric on the item's column (`NMBE`, `CVRMSE`, ...) | `items` (`general` by default, `aggregates`, `all` or keys), `metric`, `limit` |
 | `value_bar` | bar charts of the values, one bar per submission, reference dashed; with `groups`: small charts in one card, family by family (as the deviation table), submissions in the legend, y axes zoomed when the values are close together | `items` or `groups`, `columns` (per row, default 1: one above the other; scrolls horizontally with many submissions), `show_reference`, `legend` |
-| `profile` | several compared items along an axis, e.g. temperatures along the network | `items`, `x_labels`, `y_title` |
-| `time_series` | time series of some columns | `columns`, `show_reference` |
+| `profile` | several compared items along an axis, e.g. temperatures along the network; a "Values / Difference from reference" switch (difference of each submission from the reference at each point) | `items`, `x_labels`, `y_title`, `difference` (default true: the switch) |
+| `time_series` | time series of some columns, one chart each; a "Values / Difference from reference" switch (difference from the point-by-point reference at each time step) | `columns`, `show_reference`, `difference` (default true: the switch) |
 | `carpet` | carpet plot (e.g. hour of day × day) | `column`, `period` |
 
 ## Highlight limits
@@ -191,7 +191,7 @@ analysis:
         label: Supply temperature along the network
         points: [T_supply_i, T_supply_h, T_supply_g, T_supply_f, T_supply_e, T_supply_district]
         positions: [i, h, g, f, e, SimpleDistrict_1]
-        unit: degC
+        unit: °C
   dashboards:
     overview:
       - visual: value_bar
