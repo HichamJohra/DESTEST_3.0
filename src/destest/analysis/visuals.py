@@ -1079,10 +1079,9 @@ def profile(
                     "line": {"color": REFERENCE_COLOR, "dash": "dash"},
                 }
             )
-        if diff:
-            title = f"Difference from the reference [{unit}]" if unit else "Difference"
-        else:
-            title = y_title or unit
+        title = y_title or (f"[{unit}]" if unit else "")
+        if diff:  # as the time series: "Δ Temperature [°C]"
+            title = f"\u0394 {title}" if title else "\u0394"
         return {
             "data": data,
             "layout": {

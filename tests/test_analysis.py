@@ -717,7 +717,7 @@ def test_profile_switch_values_and_difference_from_reference(subs: list[Submissi
     assert r is not None
     assert diff["data"][0]["y"][1] == pytest.approx(v - r)
     assert diff["data"][-1]["y"] == [0.0, 0.0]  # the reference: 0 everywhere
-    assert diff["layout"]["yaxis"]["title"]["text"] == "Difference from the reference [°C]"
+    assert diff["layout"]["yaxis"]["title"]["text"] == "\u0394 [°C]"  # no y_title given here
     plain = VISUALS["profile"].builder(ctx, items=keys, difference=False)
     assert isinstance(plain, dict)
 
