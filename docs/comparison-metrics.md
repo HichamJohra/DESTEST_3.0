@@ -130,7 +130,7 @@ equation in the report).
 
 | Name | Full name | Equation | Unit | Range | Optimum | Notes |
 |---|---|---|---|---|---|---|
-| `DTW` | Dynamic Time Warping distance | `DTW = min over warping paths of sum abs(y_i - x_j) (absolute cost)` | unit of the data | [0, +inf] | 0 | Optional Sakoe-Chiba `window` (points); O(n * window) memory-light computation. Parameters: window. |
+| `DTW` | Dynamic Time Warping distance | `DTW = min over warping paths of sum w_k abs(y_i - x_j), w_k = 2 for a diagonal step, 1 otherwise (step pattern symmetric2)` | unit of the data | [0, +inf] | 0 | Step pattern symmetric2, as the default of the R package dtw and dtw-python (unnormalised distance); optional Sakoe-Chiba `window` (points). Parameters: window. |
 | `Frechet` | Discrete Frechet distance | `Frechet = min over couplings of max abs(y_i - x_j)` | unit of the data | [0, +inf] | 0 | Discrete version (Eiter and Mannila, 1994), on the values only. |
 | `COR` | Dissimilarity based on Pearson's correlation | `COR = sqrt(2 (1 - r_xy))` | - | [0, 2] | 0 | As CorDistance of TSdist (Mori et al., 2016). |
 | `CORT` | Dissimilarity combining temporal correlation and raw values | `CORT = 2 / (1 + exp(k * cort)) * sqrt(sum (y_i - x_i)^2), cort = sum dy_t dx_t / sqrt(sum dy_t^2 sum dx_t^2)` | unit of the data | [0, +inf] | 0 | Douzal-Chouakria & Nagabhushan (2007); k = 2 by default (k = 0: Euclidean). Parameters: k. |

@@ -37,11 +37,15 @@ destest = "destest.cli:main"  # the `destest` terminal command
 # Development-only dependencies (PEP 735). `uv sync` installs both groups.
 [dependency-groups]
 dev = [
+    "dtw-python>=1.9.0",  # reference DTW for tests/test_metrics_reference.py
+    "hydroerr>=2.0.0",  # reference CVRMSE / RMSE for the metric tests
     "mypy>=2.4",
+    "pandas>=3.1.2",  # hourly / daily blocks for the metric tests
     "pre-commit>=4.7",
     "pytest>=9.1",
     "pytest-cov>=7.1",
     "ruff>=0.17",
+    "similaritymeasures>=1.5.0",  # reference Frechet distance for the metric tests
     "types-pyyaml>=6.0",  # type hints of PyYAML, for mypy
 ]
 docs = [

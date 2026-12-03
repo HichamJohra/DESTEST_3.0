@@ -171,13 +171,24 @@ def _clean(y: Values, x: Values) -> tuple[Array, Array]:
     "DTW",
     full_name="Dynamic Time Warping distance",
     group="Elastic distance",
-    equation="DTW = min over warping paths of sum |y_i - x_j| (absolute cost)",
+    equation="DTW = min over warping paths of sum w_k |y_i - x_j|, w_k = 2 for a diagonal "
+    "step, 1 otherwise (step pattern symmetric2)",
     unit="X",
     value_range="[0, +inf]",
     optimum=0.0,
-    note="Optional Sakoe-Chiba `window` (points); O(n * window) memory-light computation.",
+    note="Step pattern symmetric2, as the default of the R package dtw and dtw-python "
+    "(unnormalised distance); optional Sakoe-Chiba `window` (points).",
 )
 def dtw(y: Values, x: Values, *, time: Values, window: int | None = None) -> float | None:
+    """DTW distance with the symmetric2 step pattern (Sakoe & Chiba, 1978).
+
+    D(1,1) = d(1,1) and D(i,j) = min(D(i-1,j-1) + 2 d(i,j), D(i,j-1) + d(i,j),
+    D(i-1,j) + d(i,j)), with d(i,j) = |y_i - x_j|; DTW = D(n,n). Along the diagonal it is
+    d(1,1) + 2 * the other |y_i - x_i|:
+
+    >>> dtw([2.0, 3.0, 4.0], [1.0, 2.0, 3.0], time=[0.0, 1.0, 2.0], window=0)
+    5.0
+    """
     ya, xa = _clean(y, x)
     n = ya.size
     if n == 0:
@@ -185,13 +196,15 @@ def dtw(y: Values, x: Values, *, time: Values, window: int | None = None) -> flo
     w = n if window is None else max(int(window), 0)
     inf = math.inf
     prev = np.full(n + 1, inf)
-    prev[0] = 0.0
     for i in range(1, n + 1):
         cur = np.full(n + 1, inf)
         lo, hi = max(1, i - w), min(n, i + w)
         for j in range(lo, hi + 1):
             cost = abs(float(ya[i - 1]) - float(xa[j - 1]))
-            cur[j] = cost + min(prev[j], cur[j - 1], prev[j - 1])
+            if i == 1 and j == 1:
+                cur[j] = cost  # first cell counted once
+            else:
+                cur[j] = min(prev[j - 1] + 2.0 * cost, prev[j] + cost, cur[j - 1] + cost)
         prev = cur
     return float(prev[n])
 
