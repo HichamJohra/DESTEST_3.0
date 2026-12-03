@@ -538,19 +538,32 @@ def modelling_efficiency(y: Values, x: Values) -> float | None:
 
 
 def _theil(y: Values, x: Values) -> tuple[float, float, float] | None:
-    """(Um, Uv, Uc), with population standard deviations so that Um + Uv + Uc = 1."""
+    """(Um, Uv, Uc), with population standard deviations so that Um + Uv + Uc = 1.
+
+    Only Uc needs the correlation r; with a flat series (sigma = 0) r is undefined but
+    sigma_y sigma_x = 0, so Uc = 0 and Um, Uv are still defined:
+
+    >>> _theil([4.0, 5.0, 6.0, 5.0, 5.0], [5.0, 5.0, 5.0, 5.0, 5.0])
+    (0.0, 1.0, 0.0)
+    """
     ya, xa = pairs(y, x)
     if ya.size < 2:
         return None
     m = _mse(ya, xa)
-    r = _pearson(ya, xa)
-    if m == 0 or r is None:
+    if m == 0:
         return None
     sy, sx = _sd(ya, 0), _sd(xa, 0)
+    if sy * sx == 0:
+        uc = 0.0  # a flat series: no covariance term (r undefined, not needed)
+    else:
+        r = _pearson(ya, xa)
+        if r is None:
+            return None
+        uc = 2 * (1 - r) * sy * sx / m
     return (
         (float(ya.mean()) - float(xa.mean())) ** 2 / m,
         (sy - sx) ** 2 / m,
-        2 * (1 - r) * sy * sx / m,
+        uc,
     )
 
 
