@@ -72,8 +72,47 @@ def test_not_utf8(tmp_path: Path) -> None:
     folder = tmp_path / "CME_DHN_1"
     folder.mkdir()
     p = folder / DATA
-    p.write_bytes(_csv().replace("Elapsed", "\xc9lapsed").encode("latin-1"))
-    assert [i.field for i in check_data(p).errors] == ["file"]
+    assert "°C" in HEADER
+    p.write_bytes(_csv().encode("latin-1"))  # "°" as the single byte 0xB0: not UTF-8
+    errors = check_data(p).errors
+    assert [(i.field, i.message) for i in errors] == [("file", "The file is not utf-8 text.")]
+
+
+@pytest.mark.parametrize(
+    ("folder", "name", "field", "message"),
+    [
+        (None, "results.csv", "file name", "The file name is not valid"),
+        (
+            "CME_DHN_1",
+            DATA.replace("ResultData", "ResultMetadata").replace(".csv", ".yaml"),
+            "file name",
+            "Not a ResultData file.",
+        ),
+        ("CME_DHN_9", DATA.replace("DHN_1", "DHN_9"), "spec", "No valid spec for CME_DHN_9"),
+    ],
+)
+def test_file_level_errors(
+    tmp_path: Path, folder: str | None, name: str, field: str, message: str
+) -> None:
+    # a valid name of another data type, or of a CME without a spec file, stops the check
+    # before the content is read (the files need not exist)
+    p = (tmp_path / folder if folder else tmp_path) / name
+    errors = check_data(p).errors
+    assert [i.field for i in errors] == [field]
+    assert errors[0].message.startswith(message)
+
+
+def test_unreadable_file(tmp_path: Path) -> None:
+    folder = tmp_path / "CME_DHN_1"
+    (folder / DATA).mkdir(parents=True)  # a folder with the file's name: cannot be read
+    errors = check_data(folder / DATA).errors
+    assert [i.field for i in errors] == ["file"]
+    assert errors[0].message.startswith("Cannot read the file")
+
+
+def test_check_data_folder_needs_a_folder(tmp_path: Path) -> None:
+    with pytest.raises(NotADirectoryError, match="Not a folder"):
+        check_data_folder(tmp_path / "missing")
 
 
 # ---- header ----------------------------------------------------------------------------

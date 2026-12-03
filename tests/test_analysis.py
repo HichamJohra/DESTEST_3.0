@@ -19,15 +19,41 @@ from destest.analysis import (
 )
 from destest.analysis.accuracy_grade import closeness_grade, closeness_scores
 from destest.analysis.colors import cme_colors, tool_colors
+from destest.analysis.context import ResultItem, result_items
 from destest.analysis.figure_style import styled
 from destest.analysis.general_comparison import VALUE_DIFFERENCES
+from destest.analysis.general_comparison.physics_check import (
+    heat_balance_error,
+    relative_difference,
+    temperature_difference,
+    time_steps_below,
+)
 from destest.analysis.maps import contributions_pie, exercises_map
 from destest.analysis.point_by_point_comparison import POINT_METRICS, reference_time_series
 from destest.analysis.point_by_point_comparison.catalogue import metrics_catalogue_markdown
+from destest.analysis.point_by_point_comparison.data_profiles import (
+    point_value,
+    profile_metric,
+    profile_values,
+)
+from destest.analysis.point_by_point_comparison.reference_data_profiles import (
+    reference_data_profile,
+)
+from destest.analysis.point_by_point_comparison.time_series import (
+    TIME_SERIES_METRICS,
+    block_values,
+    series_metric,
+)
 from destest.analysis.timeline import Timeline, submission_timeline
 from destest.analysis.visuals import Choice, rank_color
 from destest.cli import main
-from destest.results import Submission, load_cme_submissions, load_submission
+from destest.results import (
+    Submission,
+    _number,
+    load_cme_submissions,
+    load_submission,
+    read_series,
+)
 from destest.specs import (
     SpecError,
     cme_spec_path,
@@ -35,6 +61,7 @@ from destest.specs import (
     load_cme_spec_file,
     load_locations_file,
 )
+from destest.specs.schema import DeviationLimits
 
 RESULT_DATA = Path(__file__).resolve().parents[1] / "Result data"
 CME_FOLDER = RESULT_DATA / "CME_DHN_1"
@@ -906,3 +933,258 @@ def test_cme_dhn_2_comparison_and_dashboards() -> None:
         board = build_dashboard(spec, subs, kind, focus)
         assert len(board.panels) == len(getattr(spec.analysis.dashboards, kind))
         json.dumps(board.to_dict())
+
+
+# ---- data profiles: one value per column, reference profile -----------------------------------
+@pytest.mark.parametrize(
+    ("values", "aggregate", "expected"),
+    [
+        ([60.0, 70.0], "mean", 65.0),
+        ([60.0, 70.0], "last", 70.0),
+        ([60.0, 70.0, None], "last", 70.0),  # missing after: last value present
+        ([None, 60.0, 70.0], "last", 70.0),  # missing before
+        ([60.0, float("nan"), 70.0, float("nan")], "last", 70.0),
+        ([None, float("nan")], "mean", None),  # all missing
+        ([None, None], "last", None),
+        ([], "last", None),
+    ],
+)
+def test_point_value(values: list[float | None], aggregate: str, expected: float | None) -> None:
+    assert point_value(values, aggregate) == expected
+
+
+def test_point_value_unknown_aggregate() -> None:
+    with pytest.raises(ValueError, match="aggregate must be one of mean, last"):
+        point_value([1.0], "median")
+
+
+def test_profile_values_and_metric() -> None:
+    series: dict[str, list[float | None]] = {"T_i": [60.0, 70.0], "T_h": [None, 69.0]}
+    # T_e is not a column of this submission: None at that point
+    assert profile_values(series, ["T_i", "T_e", "T_h"], "last") == [70.0, None, 69.0]
+    assert profile_values(series, ["T_i", "T_e", "T_h"]) == [65.0, None, 69.0]
+    assert profile_metric("MBE") is POINT_METRICS["MBE"]
+    with pytest.raises(KeyError, match="unknown data-profile metric 'HourlyCVRMSE'"):
+        profile_metric("HourlyCVRMSE")  # a time-series metric, not a point-by-point one
+
+
+def test_reference_data_profile() -> None:
+    assert reference_data_profile([]) == []
+    with pytest.raises(ValueError, match="all profiles must have the same points"):
+        reference_data_profile([[70.0, 69.0], [70.0]])
+    profiles: list[list[float | None]] = [[70.0, 69.0], [72.0, None], [71.0, 66.0]]
+    # point 1: median(70, 72, 71) = 71, mean = 71; point 2: None left out,
+    # median(69, 66) = mean(69, 66) = 67.5
+    assert reference_data_profile(profiles) == [71.0, 67.5]
+    assert reference_data_profile(profiles, "mean") == [71.0, 67.5]
+    skewed: list[list[float | None]] = [[70.0], [70.0], [76.0]]
+    assert reference_data_profile(skewed) == [70.0]  # median
+    assert reference_data_profile(skewed, "mean") == [72.0]  # (70 + 70 + 76) / 3
+
+
+def _profile_submission(sid: str, first: float, last: float) -> Submission:
+    points = ["T_supply_i", "T_supply_h", "T_supply_g", "T_supply_f", "T_supply_e"]
+    return Submission(
+        path=Path(f"{sid}.csv"),
+        cme="CME_DHN_1",
+        name_parts={"tool": sid, "first_name": "A", "last_name": sid, "institution": "X"},
+        series={"time": [0.0, 1.0], **{p: [first, last] for p in [*points, "T_supply_district"]}},
+    )
+
+
+@pytest.mark.parametrize(
+    ("aggregate", "expected_mbe"),
+    [
+        # mean: profiles a = 60, b = 71, c = 69 at every point; reference = median = 69
+        (None, {"a": -9.0, "b": 2.0, "c": 0.0}),
+        # last: profiles a = 70, b = 71, c = 69; reference = median = 70
+        ("last", {"a": 0.0, "b": 1.0, "c": -1.0}),
+    ],
+)
+def test_data_profile_aggregate_in_cme_spec(
+    tmp_path: Path, aggregate: str | None, expected_mbe: dict[str, float]
+) -> None:
+    data: dict[str, Any] = yaml.safe_load(cme_spec_path("DHN", 1).read_text(encoding="utf-8"))
+    profile = data["analysis"]["point_by_point_comparison"]["data_profiles"][0]
+    assert profile["key"] == "supply_temperature_profile"
+    if aggregate is not None:
+        profile["aggregate"] = aggregate
+    p = tmp_path / "CME_DHN_1.yaml"
+    p.write_text(yaml.safe_dump(data, allow_unicode=True), encoding="utf-8")
+    spec = load_cme_spec_file(p)
+    subs = [
+        _profile_submission("a", 50.0, 70.0),  # mean 60, last 70
+        _profile_submission("b", 71.0, 71.0),
+        _profile_submission("c", 69.0, 69.0),
+    ]
+    ctx = build_context(spec, subs)
+    mbe = {s.id: ctx.values[s.id]["supply_temperature_profile:MBE"] for s in subs}
+    assert mbe == pytest.approx(expected_mbe)
+    # return profile: no column in these submissions, so no value
+    assert ctx.values["a"]["return_temperature_profile:MBE"] is None
+
+
+# ---- physics checks ----------------------------------------------------------------------------
+def test_heat_balance_error_by_hand() -> None:
+    # 1 kg/s * 4180 J/(kg K) * (70 - 60) K = 41800 W; reported 42636 W: +2 %.
+    t = [0.0, 1.0]
+    one_kg_s = heat_balance_error([42636.0], [1.0], [70.0], [60.0], t, m_flow_unit="kg/s")
+    assert one_kg_s == pytest.approx(2.0)
+    # the same in kg/h (3600 kg/h = 1 kg/s; kg/h is the default unit)
+    assert heat_balance_error([42636.0], [3600.0], [70.0], [60.0], t) == pytest.approx(2.0)
+    # row 2 has no flow (0, not above min_flow = 0): left out, so 0 %
+    power, flow, hot, cold = [41800.0, 999.0], [1.0, 0.0], [70.0, 70.0], [60.0, 60.0]
+    no_flow_row = heat_balance_error(power, flow, hot, cold, t, m_flow_unit="kg/s")
+    assert no_flow_row == pytest.approx(0.0)
+
+
+def test_heat_balance_error_without_flow_or_unknown_unit() -> None:
+    t = [0.0, 1.0]
+    power, flow, hot, cold = [1000.0, 1000.0], [0.5, 2.0], [70.0, 70.0], [60.0, 60.0]
+    assert heat_balance_error(power, flow, hot, cold, t, min_flow=2.0) is None  # none above
+    assert heat_balance_error([1.0], [None], [70.0], [60.0], [0.0]) is None  # missing flow
+    with pytest.raises(ValueError, match="m_flow_unit must be one of kg/s, kg/h"):
+        heat_balance_error(power, flow, hot, cold, t, m_flow_unit="t/h")
+
+
+def test_temperature_and_relative_difference_by_hand() -> None:
+    t = [0.0, 1.0, 2.0]
+    # rows 1 and 3 have flow: (70 - 40 + 68 - 40) / 2 = 29 K; row 2 (no flow) left out
+    hot, cold, flow = [70.0, 50.0, 68.0], [40.0, 40.0, 40.0], [1.0, 0.0, 1.0]
+    assert temperature_difference(hot, cold, t, flow) == pytest.approx(29.0)
+    assert temperature_difference(hot, cold, t) == pytest.approx(68.0 / 3.0)  # (30 + 10 + 28) / 3
+    # means 110 and 90: (110 - 90) / ((110 + 90) / 2) * 100 = 20 %; row 3 incomplete
+    assert relative_difference([100.0, 120.0, None], [80.0, 100.0, 5.0], t) == pytest.approx(20.0)
+    assert relative_difference([None, float("nan")], [1.0, 2.0], t) is None  # no valid row
+    assert relative_difference([0.0], [0.0], [0.0]) is None  # both means 0
+
+
+def test_time_steps_below_by_hand() -> None:
+    t = [0.0, 1.0, 2.0, 3.0, 4.0]
+    outlet: list[float | None] = [27.8, 27.95, 28.0, 25.0, None]
+    # below 28 - 0.1 = 27.9: 27.8 and 25.0; the missing value is not counted
+    assert time_steps_below(outlet, t, threshold=28.0) == 2.0
+    # tolerance 0: below 28: 27.8, 27.95 and 25.0
+    assert time_steps_below(outlet, t, threshold=28.0, tolerance=0.0) == 3.0
+    # with m_flow: row 4 (25.0) has no flow, so only 27.8 counts
+    flow = [1.0, 1.0, 1.0, 0.0, 1.0]
+    assert time_steps_below(outlet, t, flow, threshold=28.0) == 1.0
+    assert time_steps_below(outlet, t, flow, threshold=28.0, min_flow=5.0) is None  # no flow
+    assert time_steps_below([None, None], t, threshold=28.0) is None
+
+
+# ---- reading numbers from a ResultData file ---------------------------------------------------
+@pytest.mark.parametrize(
+    ("text", "decimal", "expected"),
+    [
+        ("1.5", ".", 1.5),
+        ("1,5", ",", 1.5),  # decimal comma
+        (" -2,25 ", ",", -2.25),
+        ("1,5", ".", None),  # a comma where a point is expected: not a number
+        ("NaN", ".", None),  # missing-value markers
+        (" NA ", ".", None),
+        ("", ".", None),
+        ("abc", ".", None),  # not a number
+        ("inf", ".", None),  # read by Python as infinite / NaN: treated as missing
+        ("-Infinity", ".", None),
+        ("nan", ".", None),  # "nan" is not one of the markers here
+    ],
+)
+def test_number(text: str, decimal: str, expected: float | None) -> None:
+    assert _number(text, decimal, {"", "NaN", "NA"}) == expected
+
+
+def test_read_series_with_decimal_comma(tmp_path: Path) -> None:
+    data: dict[str, Any] = yaml.safe_load(cme_spec_path("DHN", 1).read_text(encoding="utf-8"))
+    data["result_data"]["file"].update(delimiter=";", decimal=",")
+    spec_file = tmp_path / "CME_DHN_1.yaml"
+    spec_file.write_text(yaml.safe_dump(data, allow_unicode=True), encoding="utf-8")
+    spec = load_cme_spec_file(spec_file)
+    csv_file = tmp_path / "data.csv"
+    csv_file.write_text(
+        "Elapsed time [s];Mass flow rate supply i [kg/h]\n"
+        "0;22371,5\n3600; NA \n7200;abc\n10800;\n\n\n",  # blank lines at the end are ignored
+        encoding="utf-8",
+    )
+    series = read_series(csv_file, spec)
+    assert series["time"] == [0.0, 3600.0, 7200.0, 10800.0]
+    assert series["m_flow_supply_i"] == [22371.5, None, None, None]
+    assert "T_supply_i" not in series  # column not in the file
+
+
+def test_load_cme_submissions_needs_a_folder(tmp_path: Path) -> None:
+    with pytest.raises(NotADirectoryError, match="Not a folder"):
+        load_cme_submissions(tmp_path / "missing")
+
+
+# ---- time-series metrics: undefined cases ----------------------------------------------------
+@pytest.mark.parametrize(
+    ("name", "y", "x"),
+    [
+        ("DTW", [None, 1.0], [2.0, None]),  # no complete pair
+        ("Frechet", [None, 1.0], [2.0, None]),
+        ("COR", [1.0, None], [2.0, 3.0]),  # one pair: no correlation
+        ("CORT", [1.0, None], [2.0, 3.0]),  # one pair: no first difference
+        # y has data in hour 0 only, x in hour 1 only: no block in common
+        ("HourlyCVRMSE", [1.0, None], [None, 2.0]),
+        ("CVRMSE_24hAmp", [], []),
+        ("RMSE_24hAmp", [None, None], [1.0, 2.0]),
+    ],
+)
+def test_time_series_metrics_undefined(
+    name: str, y: list[float | None], x: list[float | None]
+) -> None:
+    time = [0.0, 3600.0][: len(y)]
+    assert TIME_SERIES_METRICS[name](y, x, time=time) is None
+
+
+def test_block_values_and_series_metric_errors() -> None:
+    with pytest.raises(ValueError, match="how must be 'mean' or 'amplitude'"):
+        block_values([1.0], [0.0], 3600.0, how="median")
+    assert series_metric("MBE") is POINT_METRICS["MBE"]  # point metrics too
+    assert series_metric("DTW") is TIME_SERIES_METRICS["DTW"]
+    with pytest.raises(KeyError, match="unknown time-series metric 'XYZ'"):
+        series_metric("XYZ")
+
+
+# ---- context: deviation mode, spec without analysis --------------------------------------------
+def _item(target: float | None, mode: str | None) -> ResultItem:
+    limits = DeviationLimits.model_validate({"acceptable": 1.0, "critical": 2.0, "mode": mode})
+    return ResultItem("k", "K", "W", "data_aggregate", 1.0, ("c",), None, target, limits)
+
+
+@pytest.mark.parametrize(
+    ("target", "mode", "expected"),
+    [
+        (None, None, "relative"),  # compared with the median: relative by default
+        (30.0, None, "absolute"),  # compared with a target: absolute by default
+        (None, "absolute", "absolute"),  # explicit mode wins
+        (30.0, "relative", "relative"),
+    ],
+)
+def test_deviation_mode(target: float | None, mode: str | None, expected: str) -> None:
+    assert _item(target, mode).deviation_mode == expected
+
+
+def test_explicit_limits_mode_from_the_spec(tmp_path: Path) -> None:
+    data: dict[str, Any] = yaml.safe_load(cme_spec_path("DHN", 1).read_text(encoding="utf-8"))
+    first = data["analysis"]["general_comparison"][0]
+    first["limits"] = {"acceptable": 1.0, "critical": 2.0, "mode": "absolute"}
+    p = tmp_path / "CME_DHN_1.yaml"
+    p.write_text(yaml.safe_dump(data, allow_unicode=True), encoding="utf-8")
+    items = {i.key: i for i in result_items(load_cme_spec_file(p))}
+    assert items[first["key"]].deviation_mode == "absolute"  # median item, but explicit
+    second = data["analysis"]["general_comparison"][1]["key"]
+    assert items[second].deviation_mode == "relative"  # default for a median item
+
+
+def test_spec_without_analysis_section(tmp_path: Path) -> None:
+    data: dict[str, Any] = yaml.safe_load(cme_spec_path("DHN", 1).read_text(encoding="utf-8"))
+    del data["analysis"]
+    p = tmp_path / "CME_DHN_1.yaml"
+    p.write_text(yaml.safe_dump(data, allow_unicode=True), encoding="utf-8")
+    spec = load_cme_spec_file(p)
+    with pytest.raises(ValueError, match="no 'analysis' section"):
+        result_items(spec)
+    with pytest.raises(ValueError, match="no 'analysis' section"):
+        build_context(spec, [])

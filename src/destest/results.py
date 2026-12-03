@@ -11,6 +11,7 @@ is named in the CSV header.
 
 import csv
 import io
+import math
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
@@ -66,13 +67,20 @@ class Submission:
 
 
 def _number(text: str, decimal: str, missing: set[str]) -> float | None:
+    """A cell as a number; None for a missing-value marker, a non-number, or a text that
+    Python reads as infinite or NaN ("inf", "nan"), which the data check also rejects.
+
+    >>> _number("1,5", ",", set()), _number("inf", ".", set()), _number("nan", ".", set())
+    (1.5, None, None)
+    """
     raw = text.strip()
     if raw in missing or text in missing:
         return None
     try:
-        return float(raw.replace(decimal, ".") if decimal != "." else raw)
+        value = float(raw.replace(decimal, ".") if decimal != "." else raw)
     except ValueError:
         return None
+    return value if math.isfinite(value) else None
 
 
 def read_series(path: Path, spec: CmeSpec) -> dict[str, list[float | None]]:
