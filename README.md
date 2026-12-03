@@ -40,6 +40,7 @@ uv run pre-commit install                              # run the checks before e
 - [Dashboards](docs/dashboards.md): what is compared, and the visuals, per CME
 - [Comparison metrics](docs/comparison-metrics.md): the 48 metrics (MBE, CVRMSE, ...), as in Technical Report 314
 - [Web app](docs/web-app.md): the dashboards in the browser (Dash), Docker
+- [Deployment](docs/deployment.md): how the live app is built and redeployed from `main`
 - [Project structure](docs/project-structure.md)
 - [Development](docs/development.md): uv, Ruff, mypy, pre-commit, CI, docs site
 

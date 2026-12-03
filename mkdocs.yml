@@ -38,6 +38,7 @@ nav:
   - DESTEST structure: cme-structure.md
   - Comparison metrics: comparison-metrics.md
   - Web app: web-app.md
+  - Deployment: deployment.md
   - Project structure: project-structure.md
   - Development: development.md
   - API reference: reference.md

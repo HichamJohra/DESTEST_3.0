@@ -81,7 +81,8 @@ docker run -p 8080:8080 destest-web        # http://localhost:8080
 The image installs the package and the `web` group with uv (no development tools), copies
 `Result data/`, and serves the app with gunicorn (`destest.webapp.app:server`) on `$PORT`
 (Cloud Run sets it). Results added later need a rebuild, or a mounted folder and
-`DESTEST_RESULTS` pointing to it.
+`DESTEST_RESULTS` pointing to it. How the live app is built and redeployed from `main`:
+see [Deployment](deployment.md).
 
 | Variable | Default | Purpose |
 |---|---|---|
